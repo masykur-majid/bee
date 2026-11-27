@@ -12,6 +12,7 @@ class StudentForm
     {
         return $schema
             ->components([
+                
                 TextInput::make('nisn'),
                 TextInput::make('nis'),
                 TextInput::make('name')

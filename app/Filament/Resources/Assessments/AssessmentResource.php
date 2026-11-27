@@ -24,6 +24,7 @@ class AssessmentResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::CheckBadge;
 
     protected static string|UnitEnum|null $navigationGroup = 'Speaking Assessment';
+    
     protected static ?int $navigationSort = 1;
 
 

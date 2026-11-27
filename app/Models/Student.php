@@ -14,6 +14,6 @@ class Student extends Model
 
     public function class_group()
 	{
-		return $this->belongsTo(ClassGroup::class);
+		return $this->belongsTo(ClassGroup::class, 'class_group_id');
 	}
 }

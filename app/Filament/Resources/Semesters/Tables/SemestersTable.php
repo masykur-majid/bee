@@ -2,12 +2,14 @@
 
 namespace App\Filament\Resources\Semesters\Tables;
 
+use App\Models\Semester;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Table;
 
 class SemestersTable
@@ -21,8 +23,10 @@ class SemestersTable
                 TextColumn::make('semester')
                     ->numeric()
                     ->sortable(),
-                IconColumn::make('is_active')
-                    ->boolean(),
+                ToggleColumn::make('is_active')
+                    ->beforeStateUpdated(function (Semester $record) {
+                        Semester::where('id', '!=', $record->id)->update(['is_active' => false]);
+                    }),
                 TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()

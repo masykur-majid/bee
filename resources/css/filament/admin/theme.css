@@ -2,7 +2,3 @@
 
 @source '../../../../app/Filament/**/*';
 @source '../../../../resources/views/filament/**/*';
-
-.align-top-table .fi-ta-cell {
-    vertical-align: top !important;
-}
