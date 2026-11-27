@@ -35,7 +35,7 @@ class SpellingController extends Controller
     public function store(Request $request, WiktionaryAudioService $wiktionary): JsonResponse
     {
         $validated = $request->validate([
-            'term' => 'required|string|max:100|unique:words,term',
+            'term' => 'required|string|max:100|unique:spellwords,term',
             'difficulty' => 'required|in:beginner,intermediate,advanced',
             'part_of_speech' => 'nullable|string|max:50',
             'definition' => 'required|string|max:500',

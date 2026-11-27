@@ -3,12 +3,21 @@
 // use App\Http\Controllers\WordController;
 
 use App\Http\Controllers\SpellingController;
+use Filament\Http\Middleware\Authenticate;
 use Illuminate\Support\Facades\Route;
 
 Route::livewire('/', 'pages::spelling-bee.stage-display'); 
 Route::livewire('/exercise', 'pages::spelling-bee.spelling-exercise'); 
-Route::livewire('/list', 'bee-participant-list-view-for-admin'); 
-Route::livewire('/majeed', 'pages::spelling-bee.dashboard-admin'); 
+
+Route::middleware([Authenticate::class])->group(function () {
+    
+    Route::livewire('/majeed', 'pages::spelling-bee.dashboard-admin')->name('bee.stage');
+
+});
+
+
+
+
 
 Route::get('/', [SpellingController::class, 'index'])->name('spelling.index');
 Route::get('/api/words', [SpellingController::class, 'words'])->name('spelling.words');
