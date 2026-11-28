@@ -21,6 +21,7 @@ return new class extends Migration
                   ->nullable()
                   ->constrained()
                   ->onDelete('set null');
+            $table->string('status')->default('active')->index();
             $table->timestamps();
         });
     }

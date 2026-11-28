@@ -42,10 +42,10 @@
 
             <!-- Audio Controls -->
             <div class="flex items-center gap-2">
-                <button type="button" onclick="speakWord(1)" class="btn btn-primary btn-sm flex-1">
+                <button type="button" onclick="speakTerm(1)" class="btn btn-primary btn-sm flex-1">
                     Listen
                 </button>
-                <button type="button" onclick="speakWord(0.65)" class="btn btn-outline btn-sm">
+                <button type="button" onclick="speakTerm(0.65)" class="btn btn-outline btn-sm">
                     Slow (0.65x)
                 </button>
             </div>
@@ -68,17 +68,17 @@
                     autocomplete="off"
                     autocapitalize="none"
                     spellcheck="false"
-                    placeholder="Type the word..."
+                    placeholder="Type the term..."
                     class="input input-bordered w-full text-base font-mono"
                 />
                 <div class="flex gap-2">
                     <button type="submit" id="submitBtn" class="btn btn-neutral flex-1">
                         Submit
                     </button>
-                    <button type="button" id="skipBtn" onclick="nextWord()" class="btn btn-ghost">
+                    <button type="button" id="skipBtn" onclick="nextTerm()" class="btn btn-outline btn-warning">
                         Skip
                     </button>
-                    <button type="button" id="nextBtn" onclick="nextWord()" class="btn btn-primary" disabled>
+                    <button type="button" id="nextBtn" onclick="nextTerm()" class="btn btn-primary" disabled>
                         Next
                     </button>
                 </div>
@@ -93,7 +93,7 @@
 
 <script>
     const TIME_LIMIT = 15;
-    let words = [];
+    let terms = [];
     let currentIndex = 0;
     let score = 0;
     let activeAudio = null;
@@ -101,17 +101,17 @@
     let timeLeft = TIME_LIMIT;
     let isAnswered = false;
 
-    async function loadWords() {
+    async function loadTerms() {
         clearInterval(timerInterval);
         const difficulty = document.getElementById('difficultySelect').value;
         const res = await fetch(`/api/words?difficulty=${difficulty}`);
-        words = await res.json();
+        terms = await res.json();
         currentIndex = 0;
         score = 0;
-        renderWord();
+        renderTerm();
     }
 
-    function renderWord() {
+    function renderTerm() {
         clearInterval(timerInterval);
         isAnswered = false;
 
@@ -132,8 +132,8 @@
         nextBtn.disabled = true;
         input.focus();
 
-        if (!words.length || currentIndex >= words.length) {
-            document.getElementById('progressText').textContent = `${words.length}/${words.length}`;
+        if (!terms.length || currentIndex >= terms.length) {
+            document.getElementById('progressText').textContent = `${terms.length}/${terms.length}`;
             document.getElementById('timerText').textContent = '0s';
             document.getElementById('timerBar').value = 0;
             document.getElementById('audioSourceBadge').textContent = '';
@@ -146,23 +146,28 @@
 
             feedback.className = 'alert bg-base-200 flex justify-between items-center';
             feedback.innerHTML = `
-                <span class="text-sm font-medium">Finished. Final score: <strong>${score} / ${words.length}</strong></span>
-                <button onclick="loadWords()" class="btn btn-primary btn-xs">Restart</button>
+                <span class="text-sm font-medium">Finished. Final score: <strong>${score} / ${terms.length}</strong></span>
+                <button onclick="loadTerms()" class="btn btn-primary btn-xs">Restart</button>
             `;
             return;
         }
 
-        const word = words[currentIndex];
-        document.getElementById('progressText').textContent = `${currentIndex + 1}/${words.length}`;
+        const term = terms[currentIndex];
+        const targetWord = (term.word || '').trim();
+
+        document.getElementById('progressText').textContent = `${currentIndex + 1}/${terms.length}`;
         document.getElementById('scoreText').textContent = score;
-        document.getElementById('posBadge').textContent = word.part_of_speech || 'word';
-        document.getElementById('definitionText').textContent = word.definition;
+        document.getElementById('posBadge').textContent = term.part_of_speech || 'word';
+        document.getElementById('definitionText').textContent = term.definition;
 
-        const regex = new RegExp(word.term, 'gi');
-        document.getElementById('sentenceText').textContent =
-            `"${word.example_sentence.replace(regex, '_____')}"`;
+        const escapedWord = targetWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const maskedSentence = escapedWord
+            ? term.example_sentence.replace(new RegExp(`\\b${escapedWord}\\b`, 'gi'), '_'.repeat(targetWord.length))
+            : term.example_sentence;
 
-        speakWord(1);
+        document.getElementById('sentenceText').textContent = `"${maskedSentence}"`;
+
+        speakTerm(1);
         startTimer();
     }
 
@@ -219,17 +224,17 @@
         if (isAnswered) return;
         lockQuestion();
 
-        const word = words[currentIndex];
+        const term = terms[currentIndex];
         const feedback = document.getElementById('feedbackBox');
         feedback.className = 'alert alert-error alert-soft text-sm';
         feedback.innerHTML = `
-            <span>Time's up. Correct spelling: <strong class="font-mono">${word.term.toLowerCase()}</strong></span>
+            <span>Time's up. Correct spelling: <strong class="font-mono">${term.word.toLowerCase()}</strong></span>
         `;
     }
 
-    function speakWord(rate = 1) {
-        const word = words[currentIndex];
-        if (!word) return;
+    function speakTerm(rate = 1) {
+        const term = terms[currentIndex];
+        if (!term) return;
 
         if (activeAudio) {
             activeAudio.pause();
@@ -239,13 +244,13 @@
 
         const badge = document.getElementById('audioSourceBadge');
 
-        if (word.audio_url) {
-            activeAudio = new Audio(word.audio_url);
+        if (term.audio_url) {
+            activeAudio = new Audio(term.audio_url);
             activeAudio.playbackRate = rate;
             badge.textContent = 'Wiktionary audio';
-            activeAudio.play().catch(() => fallbackTts(word.term, rate));
+            activeAudio.play().catch(() => fallbackTts(term.word, rate));
         } else {
-            fallbackTts(word.term, rate);
+            fallbackTts(term.word, rate);
         }
     }
 
@@ -259,13 +264,13 @@
 
     document.getElementById('spellForm').addEventListener('submit', (e) => {
         e.preventDefault();
-        const word = words[currentIndex];
-        if (!word || isAnswered) return;
+        const term = terms[currentIndex];
+        if (!term || isAnswered) return;
 
         lockQuestion();
 
         const guess = document.getElementById('answerInput').value.trim().toLowerCase();
-        const target = word.term.toLowerCase();
+        const target = term.word.toLowerCase();
         const feedback = document.getElementById('feedbackBox');
 
         if (guess === target) {
@@ -294,13 +299,13 @@
         }
     });
 
-    function nextWord() {
+    function nextTerm() {
         currentIndex++;
-        renderWord();
+        renderTerm();
     }
 
-    document.getElementById('difficultySelect').addEventListener('change', loadWords);
-    loadWords();
+    document.getElementById('difficultySelect').addEventListener('change', loadTerms);
+    loadTerms();
 </script>
 </body>
 </html>
