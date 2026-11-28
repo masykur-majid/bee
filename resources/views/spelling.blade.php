@@ -147,7 +147,7 @@
             feedback.className = 'alert bg-base-200 flex justify-between items-center';
             feedback.innerHTML = `
                 <span class="text-sm font-medium">Finished. Final score: <strong>${score} / ${terms.length}</strong></span>
-                <button onclick="loadTerms()" class="btn btn-primary btn-xs">Restart</button>
+                <button type="button" onclick="loadTerms()" class="btn btn-primary btn-xs">Restart</button>
             `;
             return;
         }
@@ -158,20 +158,24 @@
         document.getElementById('progressText').textContent = `${currentIndex + 1}/${terms.length}`;
         document.getElementById('scoreText').textContent = score;
         document.getElementById('posBadge').textContent = term.part_of_speech || 'word';
-        document.getElementById('definitionText').textContent = term.definition;
+        document.getElementById('definitionText').textContent = term.definition || 'No definition available.';
 
+        const rawSentence = term.example_sentence || '';
         const escapedWord = targetWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        const maskedSentence = escapedWord
-            ? term.example_sentence.replace(new RegExp(`\\b${escapedWord}\\b`, 'gi'), '_'.repeat(targetWord.length))
-            : term.example_sentence;
+        const maskedSentence = (escapedWord && rawSentence)
+            ? rawSentence.replace(new RegExp(`\\b${escapedWord}\\b`, 'gi'), '_'.repeat(targetWord.length))
+            : rawSentence;
 
-        document.getElementById('sentenceText').textContent = `"${maskedSentence}"`;
+        const sentenceEl = document.getElementById('sentenceText');
+        sentenceEl.textContent = maskedSentence ? `"${maskedSentence}"` : '';
+        sentenceEl.classList.toggle('hidden', !maskedSentence);
 
         speakTerm(1);
         startTimer();
     }
 
     function startTimer() {
+        clearInterval(timerInterval);
         timeLeft = TIME_LIMIT;
         updateTimerUI();
 
@@ -243,11 +247,13 @@
         window.speechSynthesis.cancel();
 
         const badge = document.getElementById('audioSourceBadge');
+        const audioSrc = term.playable_audio_url || (term.audio_path ? `/audio/${term.audio_path}` : term.audio_url);
 
-        if (term.audio_url) {
-            activeAudio = new Audio(term.audio_url);
+        if (audioSrc) {
+            activeAudio = new Audio(audioSrc);
             activeAudio.playbackRate = rate;
-            badge.textContent = 'Wiktionary audio';
+            badge.textContent = term.audio_path ? 'Local audio' : 'Dictionary audio';
+            activeAudio.onerror = () => fallbackTts(term.word, rate);
             activeAudio.play().catch(() => fallbackTts(term.word, rate));
         } else {
             fallbackTts(term.word, rate);
@@ -300,6 +306,7 @@
     });
 
     function nextTerm() {
+        if (currentIndex >= terms.length) return;
         currentIndex++;
         renderTerm();
     }
