@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\WordBench;
+use App\Services\MerriamWebsterService;
 use App\Services\WiktionaryAudioService;
 use Illuminate\Database\Seeder;
 
@@ -11,7 +12,7 @@ class WordBenchSeeder extends Seeder
     /**
      * Run the database seeds.
      */
-    public function run(WiktionaryAudioService $wiktionary): void
+    public function run(MerriamWebsterService $MWService): void
     {
         $words = [
             [
@@ -73,9 +74,10 @@ class WordBenchSeeder extends Seeder
         ];
 
         foreach ($words as $wordData) {
-            $wordData['audio_url'] = $wiktionary->fetchAudioUrl($wordData['word']);
-            WordBench::updateOrCreate(['word' => $wordData['word']], $wordData);
-            usleep(200000); // 200ms polite pause between Wikimedia API lookups
+            WordBench::updateOrCreate(
+                ['word' => $wordData['word']],
+                $wordData
+            );
         }
     }
 }

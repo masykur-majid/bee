@@ -39,7 +39,7 @@ class AdminPanelProvider extends PanelProvider
             ->defaultThemeMode(ThemeMode::Light)
             ->login()
             ->colors([
-                'primary' => Color::Pink,
+                'primary' => Color::Mauve,
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverResources(in: app_path('Filament/Resources/BeeTheWord'), for: 'App\Filament\Resources\BeeTheWord')
@@ -75,9 +75,6 @@ class AdminPanelProvider extends PanelProvider
             $group->collapsed();
         });
 
-        FilamentView::registerRenderHook(
-            PanelsRenderHook::HEAD_END,
-            fn () => Blade::render('<style>.fi-sidebar-nav-groups { gap: .25rem; }</style>'),
-        );
+        
     }
 }

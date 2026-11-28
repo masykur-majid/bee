@@ -60,6 +60,14 @@ return [
             'report' => false,
         ],
 
+        'audio' => [
+            'driver' => 'local',
+            'root' => public_path('audio'),
+            'url' => env('APP_URL') . '/audio',
+            'visibility' => 'public',
+            'throw' => false,
+        ],
+
     ],
 
     /*
@@ -76,5 +84,6 @@ return [
     'links' => [
         public_path('storage') => storage_path('app/public'),
     ],
+    
 
 ];

@@ -2,3 +2,23 @@
 
 @source '../../../../app/Filament/**/*';
 @source '../../../../resources/views/filament/**/*';
+
+.fi-body,
+.fi-layout {
+    background-color: #ffffff;
+}
+
+/* Sidebar: putih yang sedikit lebih gelap */
+.fi-sidebar,
+.fi-sidebar-nav {
+    background-color: #f4f4f5;
+}
+
+/* Topbar ikut putih supaya serasi */
+.fi-topbar {
+    background-color: #ffffff;
+}
+
+.fi-sidebar-nav-groups {
+    gap: 0.25rem; /* default sekitar 1.75rem */
+}

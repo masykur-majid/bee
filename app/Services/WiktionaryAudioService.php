@@ -13,12 +13,19 @@ class WiktionaryAudioService
         'Accept-Encoding' => 'gzip',
     ];
 
-    public function fetchAudioUrl(string $word): ?string
+    public function fetchAudioUrl(string $word, bool $fresh = false): ?string
     {
         $word = strtolower(trim($word));
+        if ($word === '') {
+            return null;
+        }
+
         $cacheKey = "wiktionary_audio:{$word}";
 
-        // Cache the result (including 'NONE') for 30 days so we never repeat lookups
+        if ($fresh) {
+            Cache::forget($cacheKey);
+        }
+
         $cached = Cache::remember($cacheKey, now()->addDays(30), function () use ($word) {
             $url = $this->queryWikimedia($word);
             return $url ?? 'NONE';
@@ -37,25 +44,17 @@ class WiktionaryAudioService
             'format' => 'json',
         ]);
 
-        if (!$wikiResponse || !$wikiResponse->successful()) {
+        if (! $wikiResponse || ! $wikiResponse->successful()) {
             return null;
         }
 
         $wikitext = $wikiResponse->json('parse.wikitext')['*'] ?? null;
-        if (!is_string($wikitext) || !preg_match_all('/\{\{audio\|en\|([^|\}]+)/i', $wikitext, $matches)) {
+        if (! is_string($wikitext) || ! preg_match_all('/\{\{audio\|en\|([^|\}]+)/i', $wikitext, $matches)) {
             return null;
         }
 
         $filenames = array_map('trim', $matches[1]);
-
-        // Prefer US or UK recordings when multiple accents exist
-        $chosenFile = $filenames[0];
-        foreach ($filenames as $file) {
-            if (preg_match('/^En-(us|uk)-/i', $file)) {
-                $chosenFile = $file;
-                break;
-            }
-        }
+        $chosenFile = $this->pickBestAccent($filenames);
 
         // Step 2: Resolve the direct file URL from Wikimedia Commons
         $commonsResponse = $this->politeGet('https://commons.wikimedia.org/w/api.php', [
@@ -66,7 +65,7 @@ class WiktionaryAudioService
             'format' => 'json',
         ]);
 
-        if (!$commonsResponse || !$commonsResponse->successful()) {
+        if (! $commonsResponse || ! $commonsResponse->successful()) {
             return null;
         }
 
@@ -76,22 +75,55 @@ class WiktionaryAudioService
         return $firstPage['imageinfo'][0]['url'] ?? null;
     }
 
-    private function politeGet(string $url, array $params): ?Response
+    private function pickBestAccent(array $filenames): string
     {
-        $response = Http::withHeaders(self::HEADERS)
-            ->timeout(8)
-            ->get($url, $params);
+        $priorities = [
+            '/^En-us-/i',
+            '/^En-uk-/i',
+            '/^En-au-/i',
+            '/^En-(ca|nz)-/i',
+            '/^LL-Q1860/i', // Lingua Libre English recordings
+        ];
 
-        // Respect HTTP 429 (Too Many Requests) and Retry-After header
-        if ($response->status() === 429) {
-            $retryAfter = (int) ($response->header('Retry-After') ?: 5);
-            sleep(min($retryAfter, 15));
-
-            $response = Http::withHeaders(self::HEADERS)
-                ->timeout(8)
-                ->get($url, $params);
+        foreach ($priorities as $pattern) {
+            foreach ($filenames as $file) {
+                if (preg_match($pattern, $file)) {
+                    return $file;
+                }
+            }
         }
 
-        return $response;
+        return $filenames[0];
+    }
+
+    private function politeGet(string $url, array $params): ?Response
+    {
+        try {
+            $response = Http::withHeaders(self::HEADERS)
+                ->withOptions([
+                    'force_ip_resolve' => 'v4',
+                    'connect_timeout' => 10,
+                ])
+                ->timeout(15)
+                ->get($url, $params);
+
+            if ($response->status() === 429) {
+                $retryAfter = (int) ($response->header('Retry-After') ?: 5);
+                sleep(min($retryAfter, 15));
+
+                $response = Http::withHeaders(self::HEADERS)
+                    ->withOptions([
+                        'force_ip_resolve' => 'v4',
+                        'connect_timeout' => 10,
+                    ])
+                    ->timeout(15)
+                    ->get($url, $params);
+            }
+
+            return $response;
+        } catch (\Throwable $e) {
+            report($e);
+            return null;
+        }
     }
 }
