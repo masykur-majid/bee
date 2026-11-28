@@ -62,7 +62,7 @@ return [
 
         'audio' => [
             'driver' => 'local',
-            'root' => public_path('audio'),
+            'root' => env('AUDIO_STORAGE_PATH', public_path('audio')),
             'url' => env('APP_URL') . '/audio',
             'visibility' => 'public',
             'throw' => false,

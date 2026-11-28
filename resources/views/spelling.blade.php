@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>LexiSpell</title>
+    <title>WordBench</title>
     <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 </head>
@@ -12,7 +12,7 @@
 <main class="w-full max-w-lg">
     <!-- Top Bar -->
     <div class="flex items-center justify-between mb-4">
-        <h1 class="text-xl font-bold tracking-tight">LexiSpell</h1>
+        <h1 class="text-xl font-bold tracking-tight">WordBench</h1>
 
         <div class="flex items-center gap-3">
             <span class="text-sm text-base-content/70">
