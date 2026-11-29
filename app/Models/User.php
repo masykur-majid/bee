@@ -37,13 +37,6 @@ class User extends Authenticatable implements FilamentUser
     
     public function canAccessPanel(Panel $panel): bool
     {
-
-        if ($panel->getId() === 'admin') {
-            return in_array($this->role, ['super_admin', 'teacher', 'student'], true);
-            // Atau jika pakai Spatie Permission:
-            // return $this->hasAnyRole(['admin', 'teacher', 'student']);
-        }
-
         return true;
     }
 
