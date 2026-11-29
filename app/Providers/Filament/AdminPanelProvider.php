@@ -2,8 +2,10 @@
 
 namespace App\Providers\Filament;
 
-use Filament\Enums\ThemeMode;
+use App\Filament\Resources\Teaching\Assessments\AssessmentResource;
 use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
+use Filament\Enums\ThemeMode;
+use Filament\Facades\Filament;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -40,7 +42,7 @@ class AdminPanelProvider extends PanelProvider
             ->defaultThemeMode(ThemeMode::Light)
             ->login()
             ->colors([
-                'primary' => Color::Mauve,
+                'primary' => Color::Blue,
                 'ivory' => '#E2DFD7'
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
@@ -72,8 +74,21 @@ class AdminPanelProvider extends PanelProvider
             ->authMiddleware([
                 Authenticate::class,
             ])
+            ->homeUrl(
+                function (): string {
+               
+                    $user = Filament::auth()->user();
+                    $isStudent = $user && ($user->role === 'student' || (method_exists($user, 'hasRole') && $user->hasRole('student')));
+
+                    return $isStudent
+                        ? AssessmentResource::getUrl('index')
+                        : '/admin';
+                }
+            )
             ;
     }
+
+    
 
     public function boot(): void
     {
@@ -81,6 +96,5 @@ class AdminPanelProvider extends PanelProvider
             $group->collapsed();
         });
 
-        
     }
 }

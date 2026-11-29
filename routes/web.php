@@ -16,10 +16,6 @@ Route::middleware([Authenticate::class])->group(function () {
 
 });
 
-
-
-
-
 Route::get('/', [SpellingController::class, 'index'])->name('spelling.index');
 Route::get('/api/words', [SpellingController::class, 'words'])->name('spelling.words');
 

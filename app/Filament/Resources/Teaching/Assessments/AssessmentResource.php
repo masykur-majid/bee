@@ -28,14 +28,12 @@ class AssessmentResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::DocumentText;
 
 
-    protected static string | UnitEnum | null $navigationGroup = null;
-
     public static function getNavigationGroup(): string | UnitEnum | null
     {
         $user = Auth::user();
 
         // Sesuaikan pengecekan role admin di proyekmu:
-        $isAdmin = $user?->hasRole('admin') ?? ($user?->role === 'admin');
+        $isAdmin = $user?->hasRole('super_admin') ?? ($user?->role === 'super_admin');
 
         return $isAdmin ? 'Teaching' : null;
     }
