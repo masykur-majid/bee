@@ -44,7 +44,7 @@ class User extends Authenticatable implements FilamentUser
             // return $this->hasAnyRole(['admin', 'teacher', 'student']);
         }
 
-        return false;
+        return true;
     }
 
     public function student(): HasOne
