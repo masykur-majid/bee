@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Teaching\Assessments\Tables;
 
+use App\Enums\AssessmentStatus;
 use App\Filament\Resources\Teaching\Assessments\AssessmentResource;
 use App\Models\Assessment;
 use App\Models\AssessmentCompletion;
@@ -53,8 +54,23 @@ class AssessmentsTable
 
                 TextColumn::make('status')
                     ->badge()
+                    ->visible(fn (): bool => Auth::user()?->hasRole(['student']) ?? false)
                     ->state(
-                        fn() => AssessmentCompletion::where('user_id', auth()->id())->value('status')
+                        function($record){
+                            $currentStatus = AssessmentCompletion::where('user_id', auth()->id())->value('status');
+                            
+                            if($currentStatus){
+                                return $currentStatus;
+                            }
+
+                            if(!$currentStatus && now() >= $record->starts_at){
+                                return AssessmentStatus::Assigned;
+                            }
+
+                            if(!$currentStatus && now() <= $record->starts_at){
+                                return AssessmentStatus::NotStarted;
+                            }
+                        }  
                     ),
                     
                     
@@ -76,12 +92,16 @@ class AssessmentsTable
                 ViewAction::make()
                     ->visible(fn (): bool => Auth::user()?->hasRole(['admin', 'super_admin']) ?? false),
                 Action::make('take_assessment')
-                    ->label('Start Assessment')
+                    ->label('Take the Test')
                     ->icon(Heroicon::PlayCircle)
-                    ->color('primary')
+                    ->color('danger')
                     ->url(fn (Assessment $record): string => AssessmentResource::getUrl('take', ['record' => $record]))
                     ->visible(function (Assessment $record): bool {
                         if (! $record->is_active) {
+                            return false;
+                        }
+
+                        if($record->starts_at >= now()){
                             return false;
                         }
 

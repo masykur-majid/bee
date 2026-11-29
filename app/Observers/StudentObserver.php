@@ -18,7 +18,7 @@ class StudentObserver
             return;
         }
 
-        Role::firstOrCreate(['name' => 'siswa', 'guard_name' => 'web']);
+        Role::firstOrCreate(['name' => 'student', 'guard_name' => 'web']);
 
         $user = User::create([
             'name' => $student->name,
@@ -26,7 +26,7 @@ class StudentObserver
             'password' => Hash::make($student->nisn),
         ]);
 
-        $user->assignRole('siswa');
+        $user->assignRole('student');
 
         $student->updateQuietly(['user_id' => $user->id]);
     }
