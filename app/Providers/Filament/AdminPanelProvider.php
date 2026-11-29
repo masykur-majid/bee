@@ -2,7 +2,7 @@
 
 namespace App\Providers\Filament;
 
-use App\Filament\Resources\Teaching\Assessments\AssessmentResource;
+use App\Filament\Resources\StudentArea\Pages\StudentAssessmentPage;
 use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
 use Filament\Enums\ThemeMode;
 use Filament\Facades\Filament;
@@ -11,12 +11,9 @@ use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Navigation\NavigationGroup;
-use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
-use Filament\Support\Facades\FilamentView;
-use Filament\View\PanelsRenderHook;
 use Filament\Widgets\AccountWidget;
 use Filament\Widgets\FilamentInfoWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -24,7 +21,6 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
-use Illuminate\Support\Facades\Blade;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 class AdminPanelProvider extends PanelProvider
@@ -34,7 +30,7 @@ class AdminPanelProvider extends PanelProvider
         return $panel
             ->default()
             ->id('admin')
-            ->path('admin')
+            ->path('')
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->maxContentWidth('full')
             ->sidebarWidth('md')
@@ -49,8 +45,11 @@ class AdminPanelProvider extends PanelProvider
             ->discoverResources(in: app_path('Filament/Resources/BeeTheWord'), for: 'App\Filament\Resources\BeeTheWord')
             ->discoverResources(in: app_path('Filament/Resources/Teaching'), for: 'App\Filament\Resources\Teaching')
             ->discoverResources(in: app_path('Filament/Resources/Academic'), for: 'App\Filament\Resources\Academic')
+            ->discoverResources(in: app_path('Filament/Resources/StudentArea'), for: 'App\Filament\Resources\StudentArea')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
+            ->discoverPages(in: app_path('Filament/Resources/StudentArea/Pages'), for: 'App\Filament\Resources\StudentArea\Pages')
             ->pages([
+                StudentAssessmentPage::class,
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([
@@ -74,17 +73,7 @@ class AdminPanelProvider extends PanelProvider
             ->authMiddleware([
                 Authenticate::class,
             ])
-            ->homeUrl(
-                function (): string {
-               
-                    $user = Filament::auth()->user();
-                    $isStudent = $user && ($user->role === 'student' || (method_exists($user, 'hasRole') && $user->hasRole('student')));
-
-                    return $isStudent
-                        ? AssessmentResource::getUrl('index')
-                        : '/admin';
-                }
-            )
+            
             ;
     }
 

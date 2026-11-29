@@ -1,30 +1,42 @@
 <?php
 
-namespace App\Filament\Resources\Teaching\Assessments\Pages;
+namespace App\Filament\Resources\StudentArea\Pages;
 
+use App\Enums\AssessmentStatus;
 use App\Enums\QuestionType;
-use App\Filament\Resources\Teaching\Assessments\AssessmentResource;
+use App\Filament\Resources\StudentArea\Pages\StudentAssessmentPage;
+use App\Models\Assessment;
 use App\Models\AssessmentCompletion;
 use App\Models\AssessmentSubmission;
 use BackedEnum;
+use BezhanSalleh\FilamentShield\Traits\HasPageShield;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
-use Filament\Resources\Pages\Concerns\InteractsWithRecord;
-use Filament\Resources\Pages\Page;
+use Filament\Pages\Page;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Url;
 use Livewire\WithFileUploads;
 
 class TakeAssessment extends Page
 {
-    use InteractsWithRecord;
+  use HasPageShield;
     use WithFileUploads;
 
-    protected static string $resource = AssessmentResource::class;
+    protected static ?string $slug = 'take-assessment';
+
+    protected static bool $shouldRegisterNavigation = false;
+
+    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-pencil-square';
 
     protected string $view = 'filament.pages.take-assessment';
+
+    #[Url(as: 'record')]
+    public int | string | null $recordId = null;
+
+    public ?Assessment $record = null;
 
     public AssessmentCompletion $completion;
 
@@ -50,12 +62,17 @@ class TakeAssessment extends Page
 
     public $audioBlob;
 
-    public function mount(int | string $record): void
+    public function mount(): void
     {
-        $this->record = $this->resolveRecord($record);
-        $user = Auth::user();
+        $id = $this->recordId ?? request()->query('record');
 
-        abort_unless($this->record->is_active, 403, 'This assessment is currently inactive.');
+        abort_if(blank($id), 404);
+
+        $this->record = Assessment::query()
+            ->where('is_active', true)
+            ->findOrFail($id);
+
+        $user = Auth::user();
 
         if ($this->record->starts_at && now()->lt($this->record->starts_at)) {
             abort(403, 'This assessment has not started yet.');
@@ -74,20 +91,20 @@ class TakeAssessment extends Page
             ],
             [
                 'started_at' => now(),
-                'status' => 'in_progress',
+                'status' => AssessmentStatus::InProgress,
                 'tab_switches' => 0,
             ]
         );
 
         $this->violationCount = (int) ($this->completion->tab_switches ?? 0);
 
-        if ($this->completion->status === 'completed' || $this->completion->completed_at !== null) {
+        if ($this->completion->status === AssessmentStatus::Completed || $this->completion->completed_at !== null) {
             Notification::make()
                 ->title('You have already completed this assessment.')
                 ->warning()
                 ->send();
 
-            $this->redirect(static::getResource()::getUrl('index'));
+            $this->redirect(StudentAssessmentPage::getUrl());
             return;
         }
 
@@ -142,7 +159,7 @@ class TakeAssessment extends Page
 
     public function getTitle(): string
     {
-        return $this->record->title;
+        return $this->record?->title ?? 'Take Assessment';
     }
 
     public function goToQuestion(int $index): void
@@ -154,7 +171,7 @@ class TakeAssessment extends Page
 
     public function recordViolation(string $reason = 'tab_switch'): void
     {
-        if ($this->completion->status === 'completed') {
+        if ($this->completion->status === AssessmentStatus::Completed) {
             return;
         }
 
@@ -278,7 +295,7 @@ class TakeAssessment extends Page
     public function submitAssessment(bool $isAutoSubmit = false, ?string $customMessage = null): void
     {
         $this->completion->update([
-            'status' => 'completed',
+            'status' => AssessmentStatus::Completed,
             'completed_at' => now(),
         ]);
 
@@ -289,7 +306,7 @@ class TakeAssessment extends Page
             ->success()
             ->send();
 
-        $this->redirect(static::getResource()::getUrl('index'));
+        $this->redirect(StudentAssessmentPage::getUrl());
     }
 
     protected function getHeaderActions(): array
@@ -304,5 +321,17 @@ class TakeAssessment extends Page
                 ->modalSubmitActionLabel('Yes, Submit Assessment')
                 ->action(fn () => $this->submitAssessment()),
         ];
+    }
+
+    public function hydrate(): void
+    {
+        if (! $this->record && filled($this->recordId)) {
+            $this->record = Assessment::query()
+                ->where('is_active', true)
+                ->with(['questions' => fn ($q) => $q->orderBy('order_num')])
+                ->find($this->recordId);
+        } elseif ($this->record && ! $this->record->relationLoaded('questions')) {
+            $this->record->load(['questions' => fn ($q) => $q->orderBy('order_num')]);
+        }
     }
 }

@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Teaching\Assessments;
 use App\Filament\Resources\Teaching\Assessments\Pages\CreateAssessment;
 use App\Filament\Resources\Teaching\Assessments\Pages\EditAssessment;
 use App\Filament\Resources\Teaching\Assessments\Pages\ListAssessments;
+use App\Filament\Resources\Teaching\Assessments\Pages\StudentAssessmentPage;
 use App\Filament\Resources\Teaching\Assessments\Pages\TakeAssessment;
 use App\Filament\Resources\Teaching\Assessments\Pages\ViewAssessment;
 use App\Filament\Resources\Teaching\Assessments\RelationManagers\CompletionsRelationManager;
@@ -23,10 +24,19 @@ use UnitEnum;
 
 class AssessmentResource extends Resource
 {
+    
     protected static ?string $model = Assessment::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::DocumentText;
+    // Label tunggal (contoh: tombol "Buat Pengguna", judul "Edit Pengguna")
+    protected static ?string $modelLabel = 'Manage Assessment';
 
+    // Label jamak (contoh: judul halaman List "Pengguna", breadcrumb)
+    protected static ?string $pluralModelLabel = 'Manage Assessment';
+
+    // Label khusus di menu sidebar (opsional, jika tidak diisi akan mengikuti $pluralModelLabel)
+    protected static ?string $navigationLabel = 'Manage Assessment';
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::DocumentText;
 
     public static function getNavigationGroup(): string | UnitEnum | null
     {
@@ -68,7 +78,7 @@ class AssessmentResource extends Resource
             'view' => ViewAssessment::route('/{record}'),
             'edit' => EditAssessment::route('/{record}/edit'),
             'grade' => Pages\GradeStudentSubmission::route('/{record}/grade/{student}'),
-            'take' => TakeAssessment::route('/{record}/take'),
+            
         ];
     }
 

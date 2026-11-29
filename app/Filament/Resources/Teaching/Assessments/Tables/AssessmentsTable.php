@@ -91,28 +91,6 @@ class AssessmentsTable
                 EditAction::make(),
                 ViewAction::make()
                     ->visible(fn (): bool => Auth::user()?->hasRole(['admin', 'super_admin']) ?? false),
-                Action::make('take_assessment')
-                    ->label('Take the Test')
-                    ->icon(Heroicon::PlayCircle)
-                    ->color('danger')
-                    ->url(fn (Assessment $record): string => AssessmentResource::getUrl('take', ['record' => $record]))
-                    ->visible(function (Assessment $record): bool {
-                        if (! $record->is_active) {
-                            return false;
-                        }
-
-                        if($record->starts_at >= now()){
-                            return false;
-                        }
-
-                        // Sembunyikan jika siswa sudah menyelesaikan assessment ini
-                        $alreadyCompleted = AssessmentCompletion::where('assessment_id', $record->id)
-                            ->where('user_id', Auth::id())
-                            ->where(fn ($q) => $q->where('status', 'completed')->orWhereNotNull('completed_at'))
-                            ->exists();
-
-                        return ! $alreadyCompleted;
-                    }),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
