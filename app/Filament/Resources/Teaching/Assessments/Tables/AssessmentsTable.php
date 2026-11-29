@@ -10,6 +10,7 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
@@ -49,6 +50,13 @@ class AssessmentsTable
                 ToggleColumn::make('is_active')
                     ->label('Activate')
                     ->visible(fn (): bool => Auth::user()?->hasRole(['admin', 'super_admin']) ?? false),
+
+                TextColumn::make('status')
+                    ->badge()
+                    ->state(
+                        fn() => AssessmentCompletion::where('user_id', auth()->id())->value('status')
+                    ),
+                    
                     
                 TextColumn::make('created_at')
                     ->dateTime()
@@ -69,6 +77,7 @@ class AssessmentsTable
                     ->visible(fn (): bool => Auth::user()?->hasRole(['admin', 'super_admin']) ?? false),
                 Action::make('take_assessment')
                     ->label('Start Assessment')
+                    ->icon(Heroicon::PlayCircle)
                     ->color('primary')
                     ->url(fn (Assessment $record): string => AssessmentResource::getUrl('take', ['record' => $record]))
                     ->visible(function (Assessment $record): bool {
