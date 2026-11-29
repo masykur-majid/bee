@@ -5,7 +5,9 @@ namespace App\Filament\Resources\Teaching\Assessments;
 use App\Filament\Resources\Teaching\Assessments\Pages\CreateAssessment;
 use App\Filament\Resources\Teaching\Assessments\Pages\EditAssessment;
 use App\Filament\Resources\Teaching\Assessments\Pages\ListAssessments;
+use App\Filament\Resources\Teaching\Assessments\Pages\TakeAssessment;
 use App\Filament\Resources\Teaching\Assessments\Pages\ViewAssessment;
+use App\Filament\Resources\Teaching\Assessments\RelationManagers\CompletionsRelationManager;
 use App\Filament\Resources\Teaching\Assessments\Schemas\AssessmentForm;
 use App\Filament\Resources\Teaching\Assessments\Schemas\AssessmentInfolist;
 use App\Filament\Resources\Teaching\Assessments\Tables\AssessmentsTable;
@@ -15,18 +17,12 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use UnitEnum;
 
 class AssessmentResource extends Resource
 {
     protected static ?string $model = Assessment::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::CheckBadge;
-
-    protected static string|UnitEnum|null $navigationGroup = 'Speaking Assessment';
-    
-    protected static ?int $navigationSort = 1;
-
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     public static function form(Schema $schema): Schema
     {
@@ -46,7 +42,7 @@ class AssessmentResource extends Resource
     public static function getRelations(): array
     {
         return [
-            //
+            CompletionsRelationManager::class,
         ];
     }
 
@@ -57,6 +53,8 @@ class AssessmentResource extends Resource
             'create' => CreateAssessment::route('/create'),
             'view' => ViewAssessment::route('/{record}'),
             'edit' => EditAssessment::route('/{record}/edit'),
+            'grade' => Pages\GradeStudentSubmission::route('/{record}/grade/{student}'),
+            'take' => TakeAssessment::route('/{record}/take'),
         ];
     }
 }

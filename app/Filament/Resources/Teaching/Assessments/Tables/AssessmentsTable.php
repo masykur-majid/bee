@@ -2,12 +2,19 @@
 
 namespace App\Filament\Resources\Teaching\Assessments\Tables;
 
+use App\Filament\Resources\Teaching\Assessments\AssessmentResource;
+use App\Models\Assessment;
+use App\Models\AssessmentCompletion;
+use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\Auth;
 
 class AssessmentsTable
 {
@@ -15,31 +22,36 @@ class AssessmentsTable
     {
         return $table
             ->columns([
-                TextColumn::make('student_id')
-                    ->numeric()
+                TextColumn::make('title')
+                    ->searchable(),
+
+                TextColumn::make('classGroups.class_name')
+                    ->label('Kelas')
+                    ->badge()
+                    ->searchable(),
+
+                TextColumn::make('starts_at')
+                    ->label('Mulai')
+                    ->dateTime('d M Y, H:i')
                     ->sortable(),
-                TextColumn::make('task_id')
-                    ->numeric()
+
+                TextColumn::make('ends_at')
+                    ->label('Selesai')
+                    ->dateTime('d M Y, H:i')
                     ->sortable(),
-                TextColumn::make('semester_id')
-                    ->numeric()
+
+                TextColumn::make('duration_minutes')
+                    ->label('Durasi')
+                    ->suffix(' Menit')
                     ->sortable(),
-                TextColumn::make('assessed_date')
-                    ->date()
-                    ->sortable(),
-                TextColumn::make('total_checked')
-                    ->numeric()
-                    ->sortable(),
-                TextColumn::make('total_criteria')
-                    ->numeric()
-                    ->sortable(),
-                TextColumn::make('score')
-                    ->numeric()
-                    ->sortable(),
+
+                ToggleColumn::make('is_active')
+                    ->label('Activate'),
                 TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
+
                 TextColumn::make('updated_at')
                     ->dateTime()
                     ->sortable()
@@ -49,8 +61,25 @@ class AssessmentsTable
                 //
             ])
             ->recordActions([
-                ViewAction::make(),
                 EditAction::make(),
+                ViewAction::make(),
+                Action::make('take_assessment')
+                ->label('Start Assessment')
+                ->color('primary')
+                ->url(fn (Assessment $record): string => AssessmentResource::getUrl('take', ['record' => $record]))
+                ->visible(function (Assessment $record): bool {
+                    if (! $record->is_active) {
+                        return false;
+                    }
+
+                    // Sembunyikan jika siswa sudah menyelesaikan assessment ini
+                    $alreadyCompleted = AssessmentCompletion::where('assessment_id', $record->id)
+                        ->where('user_id', Auth::id())
+                        ->where(fn ($q) => $q->where('status', 'completed')->orWhereNotNull('completed_at'))
+                        ->exists();
+
+                    return ! $alreadyCompleted;
+                }),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

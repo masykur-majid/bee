@@ -22,3 +22,17 @@
 .fi-sidebar-nav-groups {
     gap: 0.25rem; /* default sekitar 1.75rem */
 }
+
+.fi-section {
+    background-color: #F4F4F5 !important;
+    border: 1px solid #E4E4E7 !important;
+}
+
+/* Keep inputs crisp white so they stand out cleanly inside the card */
+.fi-section .fi-input-wrp {
+    background-color: #FFFFFF !important;
+}
+
+.questions-repeater .fi-fo-repeater-item + .fi-fo-repeater-item {
+    margin-top: 1.5rem !important;
+}

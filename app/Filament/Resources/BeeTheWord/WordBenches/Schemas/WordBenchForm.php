@@ -24,6 +24,10 @@ class WordBenchForm
                     ->columnSpanFull(),
                 TextInput::make('audio_url')
                     ->url(),
+                TextInput::make('audio_path'),
+                TextInput::make('syllables'),
+                Textarea::make('origin')
+                    ->columnSpanFull(),
             ]);
     }
 }

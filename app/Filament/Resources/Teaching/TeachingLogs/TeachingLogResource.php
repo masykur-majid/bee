@@ -23,7 +23,7 @@ class TeachingLogResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Teaching Log';
+    protected static string|UnitEnum|null $navigationGroup = 'Teaching';
 
     public static function form(Schema $schema): Schema
     {

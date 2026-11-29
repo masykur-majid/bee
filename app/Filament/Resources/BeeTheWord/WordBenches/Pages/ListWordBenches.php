@@ -18,14 +18,13 @@ class ListWordBenches extends ListRecords
     {
         return [
             CreateAction::make()
-                ->label('Add a Word')  
+                ->label('Add a Word')
                 ->icon(Heroicon::PlusCircle),
             ImportAction::make()
                 ->label('Import Words')
                 ->icon(Heroicon::ArrowDownTray)
-                ->color(Color::Mauve)
-                ->importer(WordBenchImporter::class)
-
+                ->color(Color::Rose)
+                ->Importer(WordBenchImporter::class),
         ];
     }
 }

@@ -68,6 +68,22 @@ return [
             'throw' => false,
         ],
 
+        'audio_test' => [
+            'driver' => 'local',
+            'root' => env('AUDIO_TEST_STORAGE_PATH', public_path('audio_test')),
+            'url' => env('APP_URL') . '/audio_test',
+            'visibility' => 'public',
+            'throw' => false,
+        ],
+
+        'submissions' => [
+            'driver' => 'local',
+            'root' => public_path('submissions'),
+            'url' => env('APP_URL') . '/submissions',
+            'visibility' => 'public',
+            'throw' => false,
+        ],
+
     ],
 
     /*

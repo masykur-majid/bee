@@ -2,146 +2,220 @@
 
 namespace App\Filament\Resources\Teaching\Assessments\Schemas;
 
-use App\Models\Criteria;
-use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\Hidden;
+use App\Enums\QuestionType;
+use Closure;
+use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Repeater;
-use Filament\Forms\Components\Repeater\TableColumn;
+use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\TextInput\Actions\HidePasswordAction;
 use Filament\Forms\Components\Toggle;
-use Filament\Infolists\Components\RepeatableEntry;
+use Filament\Forms\Components\ToggleButtons;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
-use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
-use Filament\Tables\Columns\Column;
 
 class AssessmentForm
 {
     public static function configure(Schema $schema): Schema
     {
         return $schema
+            ->columns(3)
             ->components([
-                Section::make('Assessment_Info')
-                    ->schema([
-                        TextInput::make('student_id')
-                            ->required()
-                            ->numeric(),
-                        Select::make('task_id')
-                            ->relationship('task', 'task_name')
-                            ->required()
-                            ->live()  // ← this is the key
-                            ->afterStateUpdated(function (Set $set, $state) {
-                                if (!$state) {
-                                    $set('checklist', []);
-                                    return;
+                Section::make('Assessment Information')
+                ->columnSpan(2)
+                ->schema([
+                    TextInput::make('title')
+                        ->required(),
+
+                    Select::make('class_group_id')
+                        ->label('Assigned to')
+                        ->relationship('classGroups', 'class_name')
+                        ->multiple()
+                        ->searchable()
+                        ->preload()
+                        ->required(),
+
+                    Textarea::make('description')
+                        ->columnSpanFull(),
+
+                    Toggle::make('is_active')
+                        ->label('Activate the Assessment')
+                        ->required(),
+                ]),
+
+                Section::make('Assessment Time')
+                ->columnSpan(1)
+                ->schema([
+                    TextInput::make('duration_minutes')
+                        ->label('Duration (in Minute)')
+                        ->numeric()
+                        ->minValue(1)
+                        ->default(60)
+                        ->required(),
+
+                    DateTimePicker::make('starts_at')
+                        ->label('Start Time')
+                        ->seconds(false),
+
+                    DateTimePicker::make('ends_at')
+                        ->label('End Time')
+                        ->seconds(false)
+                        ->after('starts_at'),
+                ]),
+
+                Section::make('Questions')
+                ->columnSpanFull()
+                ->columns(2)
+                ->schema([
+                    TextEntry::make('total_points_indicator')
+                        ->label('Total Score Weight')
+                        ->columnSpanFull()
+                        ->state(function (Get $get): string {
+                            $total = collect($get('questions') ?? [])
+                                ->sum(fn ($item): float => (float) ($item['max_score'] ?? 0));
+
+                            $remaining = 100 - $total;
+                            $status = $total > 100
+                                ? 'Exceeds maximum limit of 100 points (over by ' . abs($remaining) . ' points)'
+                                : "Remaining quota: {$remaining} points";
+
+                            return "{$total} / 100 Points - {$status}";
+                        })
+                        ->color(function (Get $get): string {
+                            $total = collect($get('questions') ?? [])
+                                ->sum(fn ($item): float => (float) ($item['max_score'] ?? 0));
+
+                            if ($total > 100) {
+                                return 'danger';
+                            }
+
+                            return $total === 100.0 ? 'success' : 'warning';
+                        })
+                        ->weight('bold'),
+
+                    Repeater::make('questions')
+                        ->label('Questions')
+                        ->columnSpanFull()
+                        ->relationship()
+                        ->orderColumn('order_num')
+                        ->live()
+                        ->rules([
+                            fn (): Closure => function (string $attribute, $value, Closure $fail): void {
+                                $totalScore = collect($value ?? [])
+                                    ->sum(fn ($item): float => (float) ($item['max_score'] ?? 0));
+
+                                if ($totalScore > 100) {
+                                    $fail("Total score across all questions is {$totalScore} points. The maximum allowed total is 100 points.");
                                 }
+                            },
+                        ])
+                        ->schema([
+                            Select::make('type')
+                                ->label('Question Type')
+                                ->options([
+                                    QuestionType::MultipleChoice->value => 'Multiple Choice (A/B/C/D)',
+                                    QuestionType::Essay->value => 'Essay / Short Answer',
+                                    QuestionType::Audio->value => 'Audio Recording (Speaking)',
+                                ])
+                                ->default(QuestionType::MultipleChoice->value)
+                                ->required()
+                                ->live(),
 
-                                $criteria = Criteria::query()
-                                    ->where(function ($q) use ($state) {
-                                        $q->whereNull('task_id')
-                                        ->orWhere('task_id', $state);
-                                    })
-                                    ->orderByRaw('task_id IS NULL DESC') // universal first
-                                    ->get()
-                                    ->map(fn ($c) => [
-                                        'criteria_id'   => $c->id,
-                                        'criterion'     => $c->criterion,
-                                        'is_universal'  => is_null($c->task_id),
-                                        'is_checked'    => false,
-                                    ])
-                                    ->toArray();
-                                $set('checklist', $criteria);
-                                $totalCriteria = Criteria::query()
-                                                    ->where(function ($q) use ($state) {
-                                                        $q
-                                                            ->whereNull('task_id') 
-                                                            ->orWhere('task_id', $state);
-                                                        })->count();
-                                $set('total_criteria', $totalCriteria);
-                        }),
-                        
-                        TextInput::make('semester_id')
-                            ->required()
-                            ->numeric(),
-                        DatePicker::make('assessed_date')
-                            ->required(),
-                ])
-                ->columns(2),
-        
-                Section::make('Criteria checklist')
-                    ->schema([
-                        Repeater::make('checklist')
-                            ->label('')
-                            ->table([
-                                TableColumn::make('Criteria'),
-                                TableColumn::make('is met?'),
-                                TableColumn::make('notes'),
-                            ])
-                            ->schema([
-                                Hidden::make('criteria_id'),
-                                Hidden::make('is_universal'),
+                            TextInput::make('max_score')
+                                ->label('Max Score (Points)')
+                                ->numeric()
+                                ->minValue(0)
+                                ->maxValue(100)
+                                ->step(0.5)
+                                ->default(10)
+                                ->required()
+                                ->live(onBlur: true),
+                                
+                            FileUpload::make('audio_path')
+                                ->label('Question Audio File (Optional - MP3/WAV/OGG)')
+                                ->disk('public')
+                                ->directory('assessment-audios')
+                                ->acceptedFileTypes(['audio/mpeg', 'audio/wav', 'audio/ogg', 'audio/mp3'])
+                                ->maxSize(10240)
+                                ->live()
+                                ->columnSpanFull(),
 
-                                TextInput::make('criterion')
-                                    ->label(fn (Get $get): string =>
-                                        $get('is_universal') ? 'General' : 'Task-specific'
-                                    )
-                                    ->readOnly()
-                                    ->dehydrated(false), // don't include in saved data
+                            RichEditor::make('prompt')
+                                ->label('Question / Prompt')
+                                ->required()
+                                ->columnSpanFull(),
 
-                                Toggle::make('is_checked')
-                                    ->label('Met')
-                                    ->inline(false)
-                                    ->live()
-                                    ->AfterStateUpdated(function (Get $get, Set $set, $state){
-                                        self::recalculateScore($get, $set);
-                                    }),
-                                Textarea::make('notes')
+                            KeyValue::make('options')
+                                ->label('Multiple Choice Options (Key: A, B, C, D)')
+                                ->keyLabel('Option (A/B/C/D)')
+                                ->valueLabel('Option Text')
+                                ->default([
+                                    'A' => '',
+                                    'B' => '',
+                                    'C' => '',
+                                    'D' => '',
+                                ])
+                                ->visible(fn (Get $get): bool => ($get('type')?->value ?? $get('type')) === QuestionType::MultipleChoice->value)
+                                ->required(fn (Get $get): bool => ($get('type')?->value ?? $get('type')) === QuestionType::MultipleChoice->value)
+                                ->columnSpanFull(),
 
-                            ])
-                            ->deletable(false)
-                            ->addable(false)
-                            ->reorderable(false)
-                    ]),
+                            Textarea::make('correct_answer')
+                                ->label(fn (Get $get): string =>
+                                    ($get('type')?->value ?? $get('type')) === QuestionType::MultipleChoice->value
+                                        ? 'Correct Option Key'
+                                        : 'Answer Key / Grading Rubric (Optional)'
+                                )
+                                ->placeholder(fn (Get $get): string =>
+                                    ($get('type')?->value ?? $get('type')) === QuestionType::MultipleChoice->value
+                                        ? 'Example: A'
+                                        : 'Enter exact text for short-answer auto-check, or write grading notes for essay...'
+                                )
+                                ->rows(2)
+                                ->visible(fn (Get $get): bool =>
+                                    in_array($get('type')?->value ?? $get('type'), [
+                                        QuestionType::MultipleChoice->value,
+                                        QuestionType::Essay->value,
+                                    ], true)
+                                )
+                                ->required(fn (Get $get): bool => ($get('type')?->value ?? $get('type')) === QuestionType::MultipleChoice->value)
+                                ->columnSpanFull(),
 
-                    Section::make('Score')
-                    ->schema([    
-                        TextInput::make('total_checked')
-                            ->required()
-                            ->numeric()
-                            ->default(0),
-                        TextInput::make('total_criteria')
-                            ->required()
-                            ->numeric()
-                            ->default(0),
-                        TextInput::make('score')
-                            ->required()
-                            ->numeric()
-                            ->default(0),
-                ])
-                ->columns(3),
-            
-            ])
-        ->columns(1);
+                            TextInput::make('max_attempts')
+                                ->label(fn (Get $get): string =>
+                                    ($get('type')?->value ?? $get('type')) === QuestionType::Audio->value
+                                        ? 'Max Recording Attempts'
+                                        : 'Max Audio Plays'
+                                )
+                                ->numeric()
+                                ->default(3)
+                                ->minValue(1)
+                                ->maxValue(10)
+                                ->required()
+                                ->visible(fn (Get $get): bool =>
+                                    filled($get('audio_path')) ||
+                                    ($get('type')?->value ?? $get('type')) === QuestionType::Audio->value
+                                ),
+
+                            TextInput::make('max_duration_seconds')
+                                ->label('Max Recording Duration (Seconds)')
+                                ->numeric()
+                                ->default(30)
+                                ->minValue(5)
+                                ->maxValue(300)
+                                ->required()
+                                ->visible(fn (Get $get): bool => ($get('type')?->value ?? $get('type')) === QuestionType::Audio->value),
+                        ])
+                        ->columns(2)
+                        ->itemLabel(fn (array $state): string =>
+                            'Question (' . ($state['max_score'] ?? 0) . ' pts)'
+                        ),
+                ]),
+                                
+            ]);
     }
-
-    private static function recalculateScore(Get $get, Set $set): void
-{
-    $checklist = $get('../../checklist') ?? [];   // ← ../../ here
-
-    $total   = count($checklist);
-    $checked = collect($checklist)
-        ->filter(fn ($item) => (bool) ($item['is_checked'] ?? false))
-        ->count();
-
-    $score = $total > 0 ? round(($checked / $total) * 100, 2) : 0;
-
-    $set('../../total_criteria', $total);    // ← ../../ here
-    $set('../../total_checked', $checked);   // ← ../../ here
-    $set('../../score', $score);             // ← ../../ here
-}
 }

@@ -2,17 +2,20 @@
 
 namespace App\Models;
 
+use App\Observers\StudentObserver;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 #[Guarded('id')]
+#[ObservedBy(StudentObserver::class)]
 class Student extends Model
 {
     /** @use HasFactory<\Database\Factories\StudentFactory> */
     use HasFactory;
 
-    public function class_group()
+    public function classGroup()
 	{
 		return $this->belongsTo(ClassGroup::class, 'class_group_id');
 	}

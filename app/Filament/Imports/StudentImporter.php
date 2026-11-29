@@ -22,7 +22,10 @@ class StudentImporter extends Importer
             ImportColumn::make('name')
                 ->requiredMapping()
                 ->rules(['required', 'max:255']),
-            ImportColumn::make('class_group')
+            ImportColumn::make('email')
+                ->requiredMapping()
+                ->rules(['required', 'email', 'max:255']),
+            ImportColumn::make('classGroup')
                 ->relationship(resolveUsing: 'class_name')
                 ->requiredMapping()
                 ->rules(['required']),
