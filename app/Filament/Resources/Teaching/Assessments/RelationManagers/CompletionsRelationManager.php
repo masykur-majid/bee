@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Teaching\Assessments\RelationManagers;
 
 use App\Enums\AssessmentStatus;
 use App\Filament\Resources\Teaching\Assessments\AssessmentResource;
+use App\Filament\Resources\Teaching\Assessments\Pages\ViewAssessment;
 use App\Models\AssessmentCompletion;
 use App\Models\AssessmentSubmission;
 use App\Models\ClassGroup;
@@ -16,10 +17,18 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 
 class CompletionsRelationManager extends RelationManager
 {
     protected static string $relationship = 'completions';
+
+    public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
+    {
+        return $pageClass === ViewAssessment::class
+            && (Auth::user()?->hasRole(['admin', 'super_admin']) ?? false);
+    }
 
     public function table(Table $table): Table
     {
@@ -46,7 +55,7 @@ class CompletionsRelationManager extends RelationManager
 
                 TextColumn::make('status')
                     ->badge()
-                    
+                    ->sortable()
                     ->state(function(Student $record) use ($assessment, $assessmentTakers){
                         $starts_at = $assessment->starts_at;
                         $currenStatus = $assessmentTakers->get($record->user_id)?->status;

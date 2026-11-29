@@ -17,12 +17,28 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
+use UnitEnum;
 
 class AssessmentResource extends Resource
 {
     protected static ?string $model = Assessment::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::DocumentText;
+
+
+    protected static string | UnitEnum | null $navigationGroup = null;
+
+    public static function getNavigationGroup(): string | UnitEnum | null
+    {
+        $user = Auth::user();
+
+        // Sesuaikan pengecekan role admin di proyekmu:
+        $isAdmin = $user?->hasRole('admin') ?? ($user?->role === 'admin');
+
+        return $isAdmin ? 'Teaching' : null;
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -56,5 +72,10 @@ class AssessmentResource extends Resource
             'grade' => Pages\GradeStudentSubmission::route('/{record}/grade/{student}'),
             'take' => TakeAssessment::route('/{record}/take'),
         ];
+    }
+
+    public static function canView(Model $record): bool
+    {
+        return Auth::user()?->hasRole(['admin', 'super_admin']) ?? false;
     }
 }

@@ -14,6 +14,7 @@ use Filament\Resources\Pages\Page;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Attributes\Locked;
 use Livewire\WithFileUploads;
 
 class TakeAssessment extends Page
@@ -38,7 +39,14 @@ class TakeAssessment extends Page
     /** @var array<int, string|null> */
     public array $recordingUrls = [];
 
+    #[Locked]
     public int $remainingSeconds = 0;
+
+    #[Locked]
+    public int $violationCount = 0;
+
+    #[Locked]
+    public int $maxViolations = 3;
 
     public $audioBlob;
 
@@ -67,8 +75,11 @@ class TakeAssessment extends Page
             [
                 'started_at' => now(),
                 'status' => 'in_progress',
+                'tab_switches' => 0,
             ]
         );
+
+        $this->violationCount = (int) ($this->completion->tab_switches ?? 0);
 
         if ($this->completion->status === 'completed' || $this->completion->completed_at !== null) {
             Notification::make()
@@ -108,7 +119,7 @@ class TakeAssessment extends Page
             if ($isAudioResponse) {
                 $this->answers[$question->id] = $sub->recording_path;
                 $this->recordingUrls[$question->id] = filled($sub->recording_path)
-                    ? Storage::url($sub->recording_path)
+                    ? '/storage/' . ltrim(preg_replace('#^public/#', '', $sub->recording_path), '/')
                     : null;
             } else {
                 $this->answers[$question->id] = $sub->answer;
@@ -138,6 +149,24 @@ class TakeAssessment extends Page
     {
         $maxIndex = max(0, $this->record->questions->count() - 1);
         $this->currentIndex = max(0, min($index, $maxIndex));
+        $this->dispatch('stop-all-audio');
+    }
+
+    public function recordViolation(string $reason = 'tab_switch'): void
+    {
+        if ($this->completion->status === 'completed') {
+            return;
+        }
+
+        $this->completion->increment('tab_switches');
+        $this->violationCount = (int) $this->completion->fresh()->tab_switches;
+
+        if ($this->violationCount >= $this->maxViolations) {
+            $this->submitAssessment(
+                isAutoSubmit: true,
+                customMessage: 'Maximum tab-switch warnings reached. Your assessment has been submitted automatically.'
+            );
+        }
     }
 
     public function recordAttempt(int $questionId): bool
@@ -221,7 +250,9 @@ class TakeAssessment extends Page
             Storage::disk('public')->delete($existing->recording_path);
         }
 
-        $path = $this->audioBlob->store('student-recordings', 'public');
+        $extension = $this->audioBlob->getClientOriginalExtension() ?: 'webm';
+        $filename = 'rec-' . Auth::id() . '-' . $questionId . '-' . time() . '.' . $extension;
+        $path = $this->audioBlob->storePubliclyAs('student-recordings', $filename, 'public');
         $this->audioBlob = null;
 
         AssessmentSubmission::updateOrCreate(
@@ -236,7 +267,7 @@ class TakeAssessment extends Page
         );
 
         $this->answers[$questionId] = $path;
-        $this->recordingUrls[$questionId] = Storage::url($path);
+        $this->recordingUrls[$questionId] = '/storage/' . ltrim($path, '/');
 
         Notification::make()
             ->title('Audio recording saved.')
@@ -244,7 +275,7 @@ class TakeAssessment extends Page
             ->send();
     }
 
-    public function submitAssessment(bool $isAutoSubmit = false): void
+    public function submitAssessment(bool $isAutoSubmit = false, ?string $customMessage = null): void
     {
         $this->completion->update([
             'status' => 'completed',
@@ -252,9 +283,9 @@ class TakeAssessment extends Page
         ]);
 
         Notification::make()
-            ->title($isAutoSubmit
+            ->title($customMessage ?? ($isAutoSubmit
                 ? 'Time is up! Your answers were submitted automatically.'
-                : 'Assessment submitted successfully.')
+                : 'Assessment submitted successfully.'))
             ->success()
             ->send();
 

@@ -26,7 +26,8 @@ class AssessmentsTable
                     ->searchable(),
 
                 TextColumn::make('classGroups.class_name')
-                    ->label('Kelas')
+                    ->label('Assigned to')
+                    ->visible(fn (): bool => Auth::user()?->hasRole(['admin', 'super_admin']) ?? false)
                     ->badge()
                     ->searchable(),
 
@@ -46,7 +47,9 @@ class AssessmentsTable
                     ->sortable(),
 
                 ToggleColumn::make('is_active')
-                    ->label('Activate'),
+                    ->label('Activate')
+                    ->visible(fn (): bool => Auth::user()?->hasRole(['admin', 'super_admin']) ?? false),
+                    
                 TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()
@@ -62,24 +65,25 @@ class AssessmentsTable
             ])
             ->recordActions([
                 EditAction::make(),
-                ViewAction::make(),
+                ViewAction::make()
+                    ->visible(fn (): bool => Auth::user()?->hasRole(['admin', 'super_admin']) ?? false),
                 Action::make('take_assessment')
-                ->label('Start Assessment')
-                ->color('primary')
-                ->url(fn (Assessment $record): string => AssessmentResource::getUrl('take', ['record' => $record]))
-                ->visible(function (Assessment $record): bool {
-                    if (! $record->is_active) {
-                        return false;
-                    }
+                    ->label('Start Assessment')
+                    ->color('primary')
+                    ->url(fn (Assessment $record): string => AssessmentResource::getUrl('take', ['record' => $record]))
+                    ->visible(function (Assessment $record): bool {
+                        if (! $record->is_active) {
+                            return false;
+                        }
 
-                    // Sembunyikan jika siswa sudah menyelesaikan assessment ini
-                    $alreadyCompleted = AssessmentCompletion::where('assessment_id', $record->id)
-                        ->where('user_id', Auth::id())
-                        ->where(fn ($q) => $q->where('status', 'completed')->orWhereNotNull('completed_at'))
-                        ->exists();
+                        // Sembunyikan jika siswa sudah menyelesaikan assessment ini
+                        $alreadyCompleted = AssessmentCompletion::where('assessment_id', $record->id)
+                            ->where('user_id', Auth::id())
+                            ->where(fn ($q) => $q->where('status', 'completed')->orWhereNotNull('completed_at'))
+                            ->exists();
 
-                    return ! $alreadyCompleted;
-                }),
+                        return ! $alreadyCompleted;
+                    }),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
