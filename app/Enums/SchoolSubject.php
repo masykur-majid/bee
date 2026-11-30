@@ -6,8 +6,7 @@ use Filament\Support\Colors\Color;
 use Filament\Support\Contracts\HasColor;
 use Filament\Support\Contracts\HasLabel;
 
-enum SchoolSubject
-: string implements HasColor, HasLabel
+enum SchoolSubject: string implements HasColor, HasLabel
 {
     case English = 'english';
     case SoftwareEngineering = 'software_engineering';
