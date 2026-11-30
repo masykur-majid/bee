@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Teaching\Assessments\Schemas;
 
 use App\Enums\QuestionType;
+use App\Enums\SchoolSubject;
 use Closure;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
@@ -29,6 +30,12 @@ class AssessmentForm
                 Section::make('Assessment Information')
                 ->columnSpan(2)
                 ->schema([
+                    Select::make('school_subject')
+                        ->label('Subject')
+                        ->options(SchoolSubject::class)
+                        ->searchable()
+                        ->required(),
+                        
                     TextInput::make('title')
                         ->required(),
 

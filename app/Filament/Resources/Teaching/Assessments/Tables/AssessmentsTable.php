@@ -24,6 +24,11 @@ class AssessmentsTable
     {
         return $table
             ->columns([
+                TextColumn::make('school_subject')
+                    ->label('Subject')
+                    ->badge()
+                    ->searchable(),
+
                 TextColumn::make('title')
                     ->searchable(),
 
@@ -31,6 +36,8 @@ class AssessmentsTable
                     ->label('Assigned to')
                     ->visible(fn (): bool => Auth::user()?->hasRole(['admin', 'super_admin']) ?? false)
                     ->badge()
+                    ->width('2rem')
+                    ->wrap()
                     ->searchable(),
 
                 TextColumn::make('starts_at')
@@ -90,6 +97,7 @@ class AssessmentsTable
             ->recordActions([
                 EditAction::make(),
                 ViewAction::make()
+                    ->label('View Student Progress')
                     ->visible(fn (): bool => Auth::user()?->hasRole(['admin', 'super_admin']) ?? false),
             ])
             ->toolbarActions([

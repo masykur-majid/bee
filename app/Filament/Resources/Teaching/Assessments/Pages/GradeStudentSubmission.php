@@ -69,7 +69,7 @@ class GradeStudentSubmission extends Page implements HasSchemas, HasTable
 
                         TextEntry::make('class_group')
                             ->label('Class')
-                            ->state($this->student->classGroup?->name ?? '-')
+                            ->state($this->student->classGroup?->class_name ?? '-')
                             ->badge()
                             ->color('info'),
 

@@ -2,8 +2,11 @@
 
 namespace App\Models;
 
+use App\Enums\SchoolSubject;
+use App\Models\AssessmentCompletion;
 use App\Models\AssessmentQuestion;
 use App\Models\ClassGroup;
+use App\Models\Student;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -17,7 +20,7 @@ class Assessment extends Model
     /** @use HasFactory<\Database\Factories\AssessmentFactory> */
     use HasFactory;
 
-    protected $casts = ['is_active' => 'boolean'];
+    protected $casts = ['is_active' => 'boolean', 'school_subject' => SchoolSubject::class,];
 
     protected function casts(): array
     {

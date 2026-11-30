@@ -96,7 +96,7 @@ class CompletionsRelationManager extends RelationManager
             ->filters([
                 SelectFilter::make('class_group_id')
                     ->label('Filter Kelas')
-                    ->options(fn () => ClassGroup::pluck('name', 'id')->all())
+                    ->options(fn () => ClassGroup::pluck('class_name', 'id')->all())
                     ->searchable()
                     ->query(fn (Builder $query, array $data): Builder => $query->when(
                         $data['value'],
@@ -108,16 +108,39 @@ class CompletionsRelationManager extends RelationManager
 
                 SelectFilter::make('status')
                     ->label('Status')
-                    ->options([
-                        'completed' => 'Selesai Normal',
-                        'auto_submitted' => 'Auto-Submit (Pelanggaran)',
-                    ]),
+                    ->options(
+                        collect(AssessmentStatus::cases())
+                            ->mapWithKeys(fn (AssessmentStatus $status): array => [
+                                $status->value => $status->getLabel(),
+                            ])
+                            ->all()
+                    )
+                    ->query(function (Builder $query, array $data): Builder {
+                        $value = $data['value'] ?? null;
+
+                        if (blank($value)) {
+                            return $query;
+                        }
+
+                        $assessmentId = $this->getOwnerRecord()->id;
+
+                        if ($value === AssessmentStatus::NotStarted->value) {
+                            return $query->whereDoesntHave('user.assessmentCompletions', function (Builder $q) use ($assessmentId) {
+                                $q->where('assessment_id', $assessmentId);
+                            });
+                        }
+
+                        return $query->whereHas('user.assessmentCompletions', function (Builder $q) use ($assessmentId, $value) {
+                            $q->where('assessment_id', $assessmentId)
+                            ->where('status', $value);
+                        });
+                    }),
             ])
             ->recordActions([
                 Action::make('lihat_jawaban')
-                    ->label('Lihat Jawaban')
-                    ->icon(Heroicon::OutlinedEye)
-                    ->color('primary')
+                    ->label('Assess & Grade')
+                    ->icon(Heroicon::Pencil)
+                    ->color('danger')
                     ->url(fn (Student $record) => AssessmentResource::getUrl('grade', [
                         'record' => $this->getOwnerRecord(),
                         'student' => $record,

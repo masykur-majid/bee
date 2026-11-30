@@ -11,7 +11,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Guarded('id')]
 class AssessmentQuestion extends Model
 {
-
+    // protected $hidden = [
+    //     'correct_answer',
+    // ];
+    
     protected function casts(): array
     {
         return [
