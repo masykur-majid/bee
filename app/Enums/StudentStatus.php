@@ -2,11 +2,16 @@
 
 namespace App\Enums;
 
+use BackedEnum;
 use Filament\Support\Colors\Color;
 use Filament\Support\Contracts\HasColor;
+use Filament\Support\Contracts\HasIcon;
 use Filament\Support\Contracts\HasLabel;
+use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
+use Override;
 
-enum StudentStatus: string implements HasColor, HasLabel
+enum StudentStatus: string implements HasColor, HasLabel, HasIcon
 {
     
      case Active         = 'active';
@@ -36,7 +41,17 @@ enum StudentStatus: string implements HasColor, HasLabel
             self::Inactive       => Color::Gray,
         };
     }
+
+    #[Override]
+    public function getIcon(): string|BackedEnum|Htmlable|null
+    {
+       return match($this){
+            self::Active         => Heroicon::Check,
+            self::Graduated      => Heroicon::AcademicCap,
+            self::Transferred    => Heroicon::ArrowLeftStartOnRectangle,
+            self::DropOut        => Heroicon::XCircle,
+            self::Inactive       => Heroicon::MinusCircle,
+       };
+    }
 }
-{
-    //
-}
+

@@ -32,6 +32,7 @@ class StudentsTable
                     ->toggleable(isToggledHiddenByDefault: false),
                 TextColumn::make('status')
                     ->searchable()
+                    ->badge()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: false),
                 TextColumn::make('email')
