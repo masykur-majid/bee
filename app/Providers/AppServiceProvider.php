@@ -13,7 +13,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $cpanelPublicPath = realpath(base_path('../public_html'));
+
+        if ($cpanelPublicPath && is_dir($cpanelPublicPath)) {
+            $this->app->bind('path.public', fn () => $cpanelPublicPath);
+        }
     }
 
     /**
