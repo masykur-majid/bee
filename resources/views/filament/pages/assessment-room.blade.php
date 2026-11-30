@@ -24,6 +24,7 @@
             remainingSeconds: @js($this->remainingSeconds),
             violationCount: @js($this->violationCount),
             maxViolations: @js($this->maxViolations),
+            requiresMic: @js($this->hasAudioQuestions),
         })"
         x-init="init()"
         x-on:stop-all-audio.window="stopAllAudio()"
@@ -34,6 +35,25 @@
         x-on:selectstart.prevent
         class="notranslate select-none space-y-6"
     >
+        {{-- Banner Peringatan Jika Mikrofon Belum Diizinkan / Diblokir --}}
+        <template x-if="requiresMic && (micStatus === 'denied' || micStatus === 'unsupported')">
+            <div class="rounded-xl border border-warning-400 bg-warning-50 p-4 text-warning-900 shadow-sm dark:border-warning-700 dark:bg-warning-950/60 dark:text-warning-200">
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                        <p class="font-bold">Izin Mikrofon Diperlukan untuk Ujian Ini</p>
+                        <p class="text-sm" x-text="micErrorMessage"></p>
+                    </div>
+                    <button
+                        type="button"
+                        x-on:click="requestMicPermission(true)"
+                        class="shrink-0 rounded-lg bg-warning-600 px-4 py-2 text-sm font-semibold text-white hover:bg-warning-500"
+                    >
+                        Izinkan Mikrofon
+                    </button>
+                </div>
+            </div>
+        </template>
+
         {{-- Wajib Fullscreen Gate Overlay --}}
         <div
             x-show="!isFullscreen"
@@ -145,7 +165,7 @@
                             </span>
                         </div>
 
-                        {{-- Question Prompt (Sanitized HTML dari RichEditor) --}}
+                        {{-- Question Prompt --}}
                         <div class="prose max-w-none text-gray-900 dark:prose-invert dark:text-gray-100">
                             {!! str($activeQuestion->prompt ?? '')->sanitizeHtml() !!}
                         </div>
@@ -264,7 +284,7 @@
                                     wire:model.blur="answers.{{ $qId }}"
                                     wire:change="saveTextAnswer({{ $qId }}, $event.target.value)"
                                     placeholder="Tuliskan jawaban Anda di sini..."
-                                    class="select-text w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                                    class="select-text w-full rounded-lg border-gray-300 p-4 text-sm shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
                                 ></textarea>
                             </div>
                         @endif
@@ -313,9 +333,15 @@
             seconds: config.remainingSeconds,
             violations: config.violationCount,
             maxViolations: config.maxViolations,
+            requiresMic: Boolean(config.requiresMic),
             timerInterval: null,
             isFullscreen: false,
             lastViolationAt: 0,
+
+            // Microphone Permission State
+            micStatus: 'checking',
+            micErrorMessage: '',
+            hasPromptedMic: false,
 
             // Isolated Recording State
             mediaRecorder: null,
@@ -329,6 +355,13 @@
             init() {
                 this.startCountdown();
                 this.syncFullscreenState();
+
+                // Langsung minta izin mikrofon saat kuis dibuka
+                if (this.requiresMic) {
+                    this.requestMicPermission();
+                } else {
+                    this.micStatus = 'granted';
+                }
 
                 // Monitor perubahan Fullscreen
                 document.addEventListener('fullscreenchange', () => {
@@ -361,11 +394,38 @@
                 });
             },
 
+            async requestMicPermission(force = false) {
+                if (!this.requiresMic) return;
+                if (!force && this.hasPromptedMic && this.micStatus === 'granted') return;
+                this.hasPromptedMic = true;
+
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    this.micStatus = 'unsupported';
+                    this.micErrorMessage = 'Browser Anda tidak mendukung perekaman audio. Gunakan Chrome/Safari/Edge terbaru.';
+                    return;
+                }
+
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    stream.getTracks().forEach((track) => track.stop());
+                    this.micStatus = 'granted';
+                    this.micErrorMessage = '';
+                } catch (err) {
+                    this.micStatus = 'denied';
+                    this.micErrorMessage = 'Akses mikrofon diperlukan untuk soal rekaman suara. Klik "Izinkan Mikrofon" atau aktifkan lewat ikon gembok di bilah alamat browser.';
+                }
+            },
+
             syncFullscreenState() {
                 this.isFullscreen = Boolean(document.fullscreenElement);
             },
 
             async enterFullscreen() {
+                // Minta izin mikrofon juga di sini karena ini adalah klik user gesture pertama
+                if (this.requiresMic && this.micStatus !== 'granted') {
+                    this.requestMicPermission(true);
+                }
+
                 try {
                     if (!document.fullscreenElement) {
                         await document.documentElement.requestFullscreen();
@@ -378,7 +438,6 @@
 
             triggerViolation(reason) {
                 const now = Date.now();
-                // Debounce 1.5 detik agar keluar fullscreen + pindah tab tidak terhitung ganda
                 if (now - this.lastViolationAt < 1500) {
                     return;
                 }
@@ -423,6 +482,7 @@
 
                 try {
                     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    this.micStatus = 'granted';
                     this.audioChunks = [];
                     this.recordingQuestionId = questionId;
                     this.recordElapsed = 0;
@@ -459,6 +519,7 @@
                         }
                     }, 1000);
                 } catch (err) {
+                    this.micStatus = 'denied';
                     alert('Tidak dapat mengakses mikrofon. Pastikan izin mikrofon browser aktif.');
                 }
             },

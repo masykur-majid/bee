@@ -17,6 +17,7 @@ use Filament\Pages\Page;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\WithFileUploads;
@@ -75,8 +76,12 @@ class AssessmentRoom extends Page
     public static function canAccess(): bool
     {
         $user = Auth::user();
+        
+        // if (app()->isLocal()) return true;
 
         return $user ? $user->can(static::getPagePermission()) : false;
+
+        
     }
 
     public function booted(): void
@@ -86,6 +91,10 @@ class AssessmentRoom extends Page
 
     public function mount(): void
     {
+        // if (app()->isLocal() && ! auth()->user()?->student) {
+        //     auth()->loginUsingId(3);
+        // }
+
         $id = $this->recordId ?? request()->query('record');
         abort_if(blank($id), 404);
 
@@ -468,6 +477,13 @@ class AssessmentRoom extends Page
         if (! $isValidQuestion || $this->isAssessmentClosed()) {
             unset($this->answers[$key]);
         }
+    }
+
+    #[Computed]
+    public function hasAudioQuestions(): bool
+    {
+        return $this->record?->questions
+            ->contains(fn ($q) => $q->type === QuestionType::Audio) ?? false;
     }
 
     protected function getHeaderActions(): array
