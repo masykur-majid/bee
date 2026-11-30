@@ -112,23 +112,23 @@
                                 class="w-full"
                             >
                                 <span wire:loading.remove wire:target="enterAssessmentRoom({{ $assessment->id }})">
-                                    {{ $assessment->is_in_progress ? 'Lanjutkan Assessment' : 'Masuk Assessment Room' }}
+                                    {{ $assessment->is_in_progress ? 'Resume the Exam' : 'Begin Taking the Exam' }}
                                 </span>
                                 <span wire:loading wire:target="enterAssessmentRoom({{ $assessment->id }})">
-                                    Mempersiapkan Ruangan...
+                                    Preparing the Room...
                                 </span>
                             </x-filament::button>
                         @elseif ($assessment->is_completed)
                             <x-filament::button color="gray" disabled class="w-full">
-                                Sudah Selesai
+                                Completed
                             </x-filament::button>
                         @elseif ($assessment->is_upcoming)
                             <x-filament::button color="gray" disabled class="w-full">
-                                Belum Dimulai
+                                Not Started
                             </x-filament::button>
                         @else
                             <x-filament::button color="danger" disabled class="w-full">
-                                Waktu Berakhir
+                                Time's Up
                             </x-filament::button>
                         @endif
                     </div>

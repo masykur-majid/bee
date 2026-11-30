@@ -7,6 +7,7 @@ use App\Models\Assessment;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Storage;
 
 #[Guarded('id')]
 class AssessmentQuestion extends Model
@@ -31,6 +32,10 @@ class AssessmentQuestion extends Model
 
     public function getAudioUrlAttribute(): ?string
     {
-        return $this->audio_path ? asset('audio_test/' . $this->audio_path) : null;
+        if (! $this->audio_path) {
+            return null;
+        }
+
+        return Storage::disk('public')->url($this->audio_path);
     }
 }
