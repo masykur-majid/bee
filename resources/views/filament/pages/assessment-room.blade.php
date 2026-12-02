@@ -1,11 +1,11 @@
 <x-filament-panels::page>
-    {{-- Peringatan Jika JavaScript Dinonaktifkan --}}
+    {{-- Warning if JavaScript is disabled --}}
     <noscript>
-        <div class="fixed inset-0 z-[9999] flex items-center justify-center bg-gray-950 p-6 text-center text-white">
-            <div class="max-w-md space-y-3 rounded-2xl border border-danger-500 bg-gray-900 p-8">
-                <h2 class="text-xl font-bold text-danger-400">JavaScript Wajib Diaktifkan</h2>
-                <p class="text-sm text-gray-300">
-                    Browser Anda menonaktifkan JavaScript. Aktifkan JavaScript dan muat ulang halaman untuk melanjutkan ujian.
+        <div class="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950 p-6 text-center text-white">
+            <div class="max-w-md space-y-3 rounded-2xl border-2 border-rose-500 bg-slate-900 p-8 shadow-[0_4px_0_#f43f5e]">
+                <h2 class="text-xl font-bold text-rose-400">JavaScript Must Be Enabled</h2>
+                <p class="text-sm text-slate-300">
+                    Your browser has JavaScript disabled. Please enable JavaScript and reload the page to continue the assessment.
                 </p>
             </div>
         </div>
@@ -16,6 +16,19 @@
         $totalQuestions = $questions->count();
         $activeQuestion = $questions->get($this->currentIndex);
         $maxWarnings = max(1, $this->maxViolations - 1);
+
+        // Calculate unanswered questions
+        $unansweredItems = [];
+        foreach ($questions as $idx => $q) {
+            if (! filled($this->answers[$q->id] ?? null)) {
+                $unansweredItems[] = [
+                    'index' => $idx,
+                    'number' => $idx + 1,
+                ];
+            }
+        }
+        $unansweredCount = count($unansweredItems);
+        $firstUnansweredIndex = $unansweredItems[0]['index'] ?? null;
     @endphp
 
     <div
@@ -35,89 +48,176 @@
         x-on:selectstart.prevent
         class="notranslate select-none space-y-6"
     >
-        {{-- Banner Peringatan Jika Mikrofon Belum Diizinkan / Diblokir --}}
+        {{-- Warning Banner if Microphone is Denied / Blocked --}}
         <template x-if="requiresMic && (micStatus === 'denied' || micStatus === 'unsupported')">
-            <div class="rounded-xl border border-warning-400 bg-warning-50 p-4 text-warning-900 shadow-sm dark:border-warning-700 dark:bg-warning-950/60 dark:text-warning-200">
+            <div class="rounded-xl border-2 border-[#183153] bg-amber-100 p-4 text-[#183153] shadow-[0_4px_0_#183153] dark:border-[#ffd43b] dark:bg-slate-900 dark:text-amber-200 dark:shadow-[0_4px_0_#ffd43b]">
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                        <p class="font-bold">Izin Mikrofon Diperlukan untuk Ujian Ini</p>
+                        <p class="font-bold">Microphone Permission Required for This Assessment</p>
                         <p class="text-sm" x-text="micErrorMessage"></p>
                     </div>
                     <button
                         type="button"
                         x-on:click="requestMicPermission(true)"
-                        class="shrink-0 rounded-lg bg-warning-600 px-4 py-2 text-sm font-semibold text-white hover:bg-warning-500"
+                        class="shrink-0 rounded-lg border-2 border-[#183153] bg-[#ffd43b] px-4 py-2 text-sm font-bold text-[#183153] shadow-[0_3px_0_#183153] transition hover:bg-[#ffe066] active:translate-y-0.5 active:shadow-[0_1px_0_#183153]"
                     >
-                        Izinkan Mikrofon
+                        Allow Microphone
                     </button>
                 </div>
             </div>
         </template>
 
-        {{-- Wajib Fullscreen Gate Overlay --}}
+        {{-- Mandatory Fullscreen Gate Overlay --}}
         <div
             x-show="!isFullscreen"
             x-cloak
-            class="fixed inset-0 z-[9990] flex items-center justify-center bg-gray-950/95 p-6 backdrop-blur-md"
+            class="fixed inset-0 z-[9990] flex items-center justify-center bg-slate-950/90 p-6 backdrop-blur-md"
         >
-            <div class="w-full max-w-lg rounded-2xl border border-gray-800 bg-gray-900 p-8 text-center text-white shadow-2xl">
-                <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-warning-500/20 text-warning-400">
-                    <x-heroicon-o-arrows-pointing-out class="h-8 w-8" />
+            <div class="w-full max-w-lg rounded-2xl border-2 border-[#183153] bg-[#f3f4f6] p-8 text-center text-[#183153] shadow-[0_6px_0_#183153] dark:border-[#ffd43b] dark:bg-[#162032] dark:text-white dark:shadow-[0_6px_0_#ffd43b]">
+                <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full border-2 border-[#183153] bg-[#ffd43b] text-[#183153] shadow-[0_3px_0_#183153]">
+                    <x-heroicon-o-arrows-pointing-out class="h-7 w-7" />
                 </div>
-                <h2 class="text-xl font-bold">Mode Layar Penuh (Fullscreen) Wajib</h2>
-                <p class="mt-2 text-sm leading-relaxed text-gray-300">
-                    Ujian ini wajib dikerjakan dalam mode layar penuh. Jangan keluar dari fullscreen atau berpindah tab/aplikasi selama ujian berlangsung (maksimal peringatan: <strong>{{ $maxWarnings }} kali</strong>).
+                <h2 class="text-xl font-extrabold">Fullscreen Mode Required</h2>
+                <p class="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                    This assessment must be taken in fullscreen mode. Do not exit fullscreen or switch tabs/applications during the assessment (maximum warnings: <strong class="text-[#183153] dark:text-[#ffd43b]">{{ $maxWarnings }} {{ Str::plural('time', $maxWarnings) }}</strong>).
                 </p>
                 <div class="mt-6">
                     <button
                         type="button"
                         x-on:click="enterFullscreen()"
-                        class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary-600 px-5 py-3 text-sm font-semibold text-white shadow-lg transition hover:bg-primary-500"
+                        class="inline-flex w-full items-center justify-center gap-2 rounded-xl border-2 border-[#183153] bg-[#ffd43b] px-5 py-3 text-sm font-bold text-[#183153] shadow-[0_4px_0_#183153] transition hover:bg-[#ffe066] active:translate-y-0.5 active:shadow-[0_1px_0_#183153]"
                     >
                         <x-heroicon-o-arrows-pointing-out class="h-5 w-5" />
-                        <span>Aktifkan Fullscreen & Lanjutkan Ujian</span>
+                        <span>Enable Fullscreen & Continue Assessment</span>
                     </button>
                 </div>
             </div>
         </div>
 
-        {{-- Top Status Bar: Timer, Tab Violation, & Upload Indicator --}}
-        <div class="sticky top-16 z-20 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-gray-200 bg-white/95 px-5 py-3.5 shadow-sm backdrop-blur dark:border-gray-800 dark:bg-gray-900/95">
-            <div class="flex items-center gap-4">
-                <div class="flex items-center gap-2 rounded-lg bg-gray-100 px-3 py-1.5 font-mono text-base font-bold dark:bg-gray-800"
-                     :class="seconds <= 60 ? 'text-danger-600 animate-pulse' : 'text-gray-900 dark:text-white'">
+        {{-- Unanswered Questions Reminder Modal (Before Final Submit) --}}
+        <div
+            x-show="showUnansweredModal"
+            x-cloak
+            class="fixed inset-0 z-[9980] flex items-center justify-center bg-slate-950/80 p-6 backdrop-blur-sm"
+        >
+            <div class="w-full max-w-md rounded-2xl border-2 border-[#183153] bg-[#f3f4f6] p-6 text-[#183153] shadow-[0_6px_0_#183153] dark:border-[#ffd43b] dark:bg-[#162032] dark:text-white dark:shadow-[0_6px_0_#ffd43b]">
+                <div class="flex items-start gap-3">
+                    <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 border-[#183153] bg-[#ffd43b] text-[#183153] shadow-[0_3px_0_#183153]">
+                        <x-heroicon-o-exclamation-circle class="h-6 w-6" />
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-extrabold">Unanswered Questions Remaining</h3>
+                        <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                            You still have <strong class="text-rose-600 dark:text-amber-300">{{ $unansweredCount }} {{ Str::plural('question', $unansweredCount) }}</strong> unanswered. Are you sure you want to submit now?
+                        </p>
+                    </div>
+                </div>
+
+                @if ($unansweredCount > 0)
+                    <div class="mt-4 rounded-xl border-2 border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
+                        <p class="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            Click a question number to answer:
+                        </p>
+                        <div class="flex flex-wrap gap-1.5">
+                            @foreach ($unansweredItems as $item)
+                                <button
+                                    type="button"
+                                    x-on:click="showUnansweredModal = false"
+                                    wire:click="goToQuestion({{ $item['index'] }})"
+                                    class="inline-flex h-8 min-w-[2rem] items-center justify-center rounded-lg border-2 border-[#183153] bg-amber-100 px-2 text-xs font-extrabold text-[#183153] transition hover:bg-[#ffd43b] dark:border-[#ffd43b] dark:bg-slate-800 dark:text-[#ffd43b]"
+                                >
+                                    #{{ $item['number'] }}
+                                </button>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+
+                <div class="mt-5 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
+                    @if ($firstUnansweredIndex !== null)
+                        <button
+                            type="button"
+                            x-on:click="showUnansweredModal = false"
+                            wire:click="goToQuestion({{ $firstUnansweredIndex }})"
+                            class="inline-flex items-center justify-center rounded-lg border-2 border-[#183153] bg-[#ffd43b] px-4 py-2 text-sm font-bold text-[#183153] shadow-[0_3px_0_#183153] transition hover:bg-[#ffe066] active:translate-y-0.5 active:shadow-[0_1px_0_#183153]"
+                        >
+                            Review Unanswered
+                        </button>
+                    @endif
+
+                    <button
+                        type="button"
+                        x-on:click="showUnansweredModal = false"
+                        wire:click="mountAction('submit')"
+                        class="inline-flex items-center justify-center rounded-lg border-2 border-[#183153] bg-white px-4 py-2 text-sm font-bold text-[#183153] shadow-[0_3px_0_#183153] transition hover:bg-slate-100 active:translate-y-0.5 active:shadow-[0_1px_0_#183153] dark:border-slate-500 dark:bg-slate-800 dark:text-slate-200"
+                    >
+                        Submit Anyway
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        {{-- Top Status Bar: Timer, Tab Violation, Unanswered Counter & Upload Indicator --}}
+        <div class="sticky top-16 z-20 flex flex-wrap items-center justify-between gap-4 rounded-xl border-2 border-[#183153] bg-[#f3f4f6]/95 px-5 py-3.5 shadow-[0_4px_0_#183153] backdrop-blur dark:border-[#ffd43b] dark:bg-[#162032]/95 dark:shadow-[0_4px_0_#ffd43b]">
+            <div class="flex flex-wrap items-center gap-4">
+                <div class="flex items-center gap-2 rounded-lg border-2 border-[#183153] bg-white px-3 py-1.5 font-mono text-base font-extrabold dark:border-slate-600 dark:bg-slate-900"
+                     :class="seconds <= 60 ? 'text-rose-600 animate-pulse border-rose-600' : 'text-[#183153] dark:text-[#ffd43b]'">
                     <x-heroicon-o-clock class="h-5 w-5" />
                     <span x-text="formattedTime"></span>
                 </div>
 
-                <div class="text-xs text-gray-600 dark:text-gray-400">
-                    Peringatan Pindah Tab:
-                    <span class="font-bold" :class="violations > 0 ? 'text-danger-600' : 'text-gray-900 dark:text-white'">
+                <div class="text-xs font-medium text-slate-600 dark:text-slate-300">
+                    Tab Switch Warnings:
+                    <span class="font-bold" :class="violations > 0 ? 'text-rose-600' : 'text-[#183153] dark:text-white'">
                         {{ min($this->violationCount, $maxWarnings) }} / {{ $maxWarnings }}
                     </span>
                 </div>
             </div>
 
-            <div class="flex items-center gap-3">
+            <div class="flex flex-wrap items-center gap-2.5">
                 <template x-if="isAnyUploading()">
-                    <span class="inline-flex items-center gap-1.5 rounded-full bg-warning-50 px-3 py-1 text-xs font-medium text-warning-700 dark:bg-warning-950 dark:text-warning-300">
+                    <span class="inline-flex items-center gap-1.5 rounded-full border border-[#183153] bg-[#ffd43b] px-3 py-1 text-xs font-bold text-[#183153]">
                         <x-filament::loading-indicator class="h-3.5 w-3.5" />
-                        Mengunggah rekaman audio...
+                        Uploading audio recording...
                     </span>
                 </template>
 
-                <span class="text-sm font-medium text-gray-600 dark:text-gray-300">
-                    Soal {{ $this->currentIndex + 1 }} dari {{ $totalQuestions }}
+                @if ($unansweredCount > 0 && $firstUnansweredIndex !== null)
+                    <button
+                        type="button"
+                        wire:click="goToQuestion({{ $firstUnansweredIndex }})"
+                        :disabled="isRecording || isAnyUploading()"
+                        title="Jump to first unanswered question"
+                        class="inline-flex items-center gap-1.5 rounded-lg border-2 border-[#183153] bg-amber-100 px-3 py-1 text-xs font-extrabold text-[#183153] transition hover:bg-[#ffd43b] disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#ffd43b] dark:bg-amber-950/60 dark:text-[#ffd43b]"
+                    >
+                        <x-heroicon-o-exclamation-circle class="h-4 w-4 text-rose-600 dark:text-[#ffd43b]" />
+                        <span>{{ $unansweredCount }} Unanswered</span>
+                    </button>
+                @else
+                    <span class="inline-flex items-center gap-1 rounded-lg border border-emerald-600 bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800 dark:border-emerald-500 dark:bg-emerald-950 dark:text-emerald-300">
+                        <x-heroicon-o-check-circle class="h-4 w-4" />
+                        All Answered
+                    </span>
+                @endif
+
+                <span class="rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-bold text-[#183153] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+                    Question {{ $this->currentIndex + 1 }} of {{ $totalQuestions }}
                 </span>
             </div>
         </div>
 
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-4">
             {{-- Question Navigator Sidebar --}}
-            <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900 lg:col-span-1">
-                <h4 class="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
-                    Navigasi Soal
-                </h4>
+            <div class="rounded-xl border-2 border-[#183153] bg-[#f3f4f6] p-4 shadow-[0_4px_0_#183153] dark:border-[#ffd43b] dark:bg-[#162032] dark:shadow-[0_4px_0_#ffd43b] lg:col-span-1">
+                <div class="mb-3 flex items-center justify-between">
+                    <h4 class="text-xs font-extrabold uppercase tracking-wider text-[#183153] dark:text-[#ffd43b]">
+                        Question Navigator
+                    </h4>
+                    <span class="text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                        {{ $totalQuestions - $unansweredCount }}/{{ $totalQuestions }} Done
+                    </span>
+                </div>
+
                 <div class="grid grid-cols-5 gap-2">
                     @foreach ($questions as $idx => $q)
                         @php
@@ -129,21 +229,41 @@
                             wire:key="nav-q-{{ $q->id }}"
                             wire:click="goToQuestion({{ $idx }})"
                             :disabled="isRecording || isAnyUploading()"
-                            class="flex h-9 w-full items-center justify-center rounded-lg text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-50
+                            class="relative flex h-9 w-full items-center justify-center rounded-lg border-2 text-xs font-extrabold transition disabled:cursor-not-allowed disabled:opacity-50
                                 {{ $isCurrent
-                                    ? 'bg-primary-600 text-white ring-2 ring-primary-600 ring-offset-2 dark:ring-offset-gray-900'
+                                    ? 'border-[#183153] bg-[#ffd43b] text-[#183153] shadow-[0_2px_0_#183153] dark:border-slate-950'
                                     : ($isAnswered
-                                        ? 'bg-success-100 text-success-800 hover:bg-success-200 dark:bg-success-950 dark:text-success-300'
-                                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300') }}"
+                                        ? 'border-[#183153] bg-emerald-200 text-[#183153] hover:bg-emerald-300 dark:border-emerald-500 dark:bg-emerald-950 dark:text-emerald-300'
+                                        : 'border-slate-300 bg-white text-slate-700 hover:border-[#183153] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300') }}"
                         >
                             {{ $idx + 1 }}
+                            @if (! $isAnswered && ! $isCurrent)
+                                <span class="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border border-[#183153] bg-rose-500" title="Unanswered"></span>
+                            @endif
                         </button>
                     @endforeach
                 </div>
+
+                {{-- Unanswered Reminder Callout inside Navigator
+                @if ($unansweredCount > 0 && $firstUnansweredIndex !== null)
+                    <div class="mt-4 rounded-xl border-2 border-[#183153] bg-amber-100 p-3 text-xs text-[#183153] dark:border-[#ffd43b] dark:bg-slate-900 dark:text-amber-200">
+                        <p class="font-bold">
+                            {{ $unansweredCount }} {{ Str::plural('question', $unansweredCount) }} still unanswered.
+                        </p>
+                        <button
+                            type="button"
+                            wire:click="goToQuestion({{ $firstUnansweredIndex }})"
+                            :disabled="isRecording || isAnyUploading()"
+                            class="mt-2 inline-flex w-full items-center justify-center gap-1 rounded-lg border-2 border-[#183153] bg-[#ffd43b] px-2.5 py-1.5 text-xs font-extrabold text-[#183153] shadow-[0_2px_0_#183153] transition hover:bg-[#ffe066] active:translate-y-0.5 disabled:opacity-50"
+                        >
+                            Go to Question #{{ $firstUnansweredIndex + 1 }}
+                        </button>
+                    </div>
+                @endif --}}
             </div>
 
             {{-- Active Question Area --}}
-            <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900 lg:col-span-3">
+            <div class="rounded-xl border-2 border-[#183153] bg-[#f3f4f6] p-6 shadow-[0_4px_0_#183153] dark:border-[#ffd43b] dark:bg-[#162032] dark:shadow-[0_4px_0_#ffd43b] lg:col-span-3">
                 @if ($activeQuestion)
                     @php
                         $qId = $activeQuestion->id;
@@ -156,24 +276,24 @@
                     @endphp
 
                     <div wire:key="question-panel-{{ $qId }}" class="space-y-5">
-                        <div class="flex items-center justify-between border-b border-gray-100 pb-3 dark:border-gray-800">
-                            <span class="text-sm font-semibold text-primary-600 dark:text-primary-400">
+                        <div class="flex items-center justify-between border-b-2 border-slate-200 pb-3 dark:border-slate-700">
+                            <span class="inline-flex items-center rounded-md border border-[#183153] bg-[#ffd43b] px-2.5 py-0.5 text-xs font-extrabold text-[#183153]">
                                 Question #{{ $this->currentIndex + 1 }}
                             </span>
-                            <span class="text-xs text-gray-500">
-                                Bobot: {{ number_format((float) $activeQuestion->max_score, 0) }} Poin
+                            <span class="text-xs font-semibold text-slate-600 dark:text-slate-400">
+                                Weight: {{ number_format((float) $activeQuestion->max_score, 0) }} {{ Str::plural('Point', (int) $activeQuestion->max_score) }}
                             </span>
                         </div>
 
                         {{-- Question Prompt --}}
-                        <div class="prose max-w-none text-gray-900 dark:prose-invert dark:text-gray-100">
+                        <div class="prose max-w-none rounded-xl border-2 border-slate-200 bg-white p-4 text-[#183153] dark:prose-invert dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
                             {!! str($activeQuestion->prompt ?? '')->sanitizeHtml() !!}
                         </div>
 
                         {{-- Optional Prompt Audio --}}
                         @if (filled($activeQuestion->audio_url))
-                            <div class="rounded-lg bg-gray-50 p-3 dark:bg-gray-800/60">
-                                <p class="mb-1.5 text-xs font-medium text-gray-500">Audio Soal:</p>
+                            <div class="rounded-xl border-2 border-slate-300 bg-white p-3.5 dark:border-slate-700 dark:bg-slate-900">
+                                <p class="mb-1.5 text-xs font-bold text-[#183153] dark:text-slate-300">Question Audio:</p>
                                 <audio
                                     controls
                                     controlsList="nodownload"
@@ -199,10 +319,10 @@
                                     @endphp
                                     <label
                                         wire:key="opt-{{ $qId }}-{{ $optionValue }}"
-                                        class="flex cursor-pointer items-center gap-3 rounded-lg border p-3.5 transition
+                                        class="flex cursor-pointer items-center gap-3 rounded-xl border-2 p-3.5 transition
                                             {{ $selected
-                                                ? 'border-primary-600 bg-primary-50/70 dark:border-primary-500 dark:bg-primary-950/40'
-                                                : 'border-gray-200 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-800/50' }}"
+                                                ? 'border-[#183153] bg-amber-100 shadow-[0_3px_0_#183153] dark:border-[#ffd43b] dark:bg-amber-950/50 dark:shadow-[0_3px_0_#ffd43b]'
+                                                : 'border-slate-300 bg-white hover:border-[#183153] dark:border-slate-700 dark:bg-slate-900 dark:hover:border-slate-500' }}"
                                     >
                                         <input
                                             type="radio"
@@ -210,24 +330,24 @@
                                             value="{{ $optionValue }}"
                                             wire:click="saveTextAnswer({{ $qId }}, @js($optionValue))"
                                             @checked($selected)
-                                            class="h-4 w-4 text-primary-600 focus:ring-primary-500"
+                                            class="h-4 w-4 border-2 border-[#183153] text-amber-500 focus:ring-amber-400"
                                         />
-                                        <span class="text-sm text-gray-800 dark:text-gray-200">{!! str($optionText)->sanitizeHtml() !!}</span>
+                                        <span class="text-sm font-medium text-[#183153] dark:text-slate-100">{!! str($optionText)->sanitizeHtml() !!}</span>
                                     </label>
                                 @endforeach
                             </div>
                         @elseif (in_array($typeValue, ['audio', 'speaking'], true))
                             {{-- Isolated Audio Recorder per Question --}}
-                            <div class="space-y-4 rounded-xl border border-gray-200 bg-gray-50/70 p-4 dark:border-gray-700 dark:bg-gray-800/40">
+                            <div class="space-y-4 rounded-xl border-2 border-slate-300 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
                                 <div class="flex flex-wrap items-center justify-between gap-2">
-                                    <span class="text-xs font-semibold text-gray-700 dark:text-gray-300">
-                                        Percobaan Rekam: {{ $used }} / {{ $maxAttempts }} (Maks. {{ $maxDuration }} detik)
+                                    <span class="text-xs font-bold text-[#183153] dark:text-slate-300">
+                                        Recording Attempts: {{ $used }} / {{ $maxAttempts }} (Max. {{ $maxDuration }} seconds)
                                     </span>
 
                                     <template x-if="isRecording && recordingQuestionId === {{ $qId }}">
-                                        <span class="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-danger-600">
-                                            <span class="h-2 w-2 rounded-full bg-danger-600 animate-ping"></span>
-                                            Merekam: <span x-text="recordElapsed + 's'"></span> / {{ $maxDuration }}s
+                                        <span class="inline-flex items-center gap-1.5 font-mono text-xs font-extrabold text-rose-600">
+                                            <span class="h-2.5 w-2.5 rounded-full bg-rose-600 animate-ping"></span>
+                                            Recording: <span x-text="recordElapsed + 's'"></span> / {{ $maxDuration }}s
                                         </span>
                                     </template>
                                 </div>
@@ -238,35 +358,35 @@
                                         x-show="!(isRecording && recordingQuestionId === {{ $qId }})"
                                         x-on:click="startRecording({{ $qId }}, {{ $maxDuration }})"
                                         :disabled="isRecording || uploadingQuestions[{{ $qId }}] || {{ $used >= $maxAttempts ? 'true' : 'false' }}"
-                                        class="inline-flex items-center gap-2 rounded-lg bg-danger-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-danger-500 disabled:cursor-not-allowed disabled:opacity-50"
+                                        class="inline-flex items-center gap-2 rounded-lg border-2 border-[#183153] bg-[#ff6b6b] px-4 py-2 text-sm font-bold text-[#183153] shadow-[0_3px_0_#183153] transition hover:bg-[#ff8787] active:translate-y-0.5 active:shadow-[0_1px_0_#183153] disabled:cursor-not-allowed disabled:opacity-50"
                                     >
                                         <x-heroicon-o-microphone class="h-4 w-4" />
-                                        <span>{{ $used >= $maxAttempts ? 'Batas Percobaan Habis' : 'Mulai Rekam' }}</span>
+                                        <span>{{ $used >= $maxAttempts ? 'Attempt Limit Reached' : 'Start Recording' }}</span>
                                     </button>
 
                                     <button
                                         type="button"
                                         x-show="isRecording && recordingQuestionId === {{ $qId }}"
                                         x-on:click="stopRecording()"
-                                        class="inline-flex items-center gap-2 rounded-lg bg-gray-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-gray-700 dark:bg-white dark:text-gray-900"
+                                        class="inline-flex items-center gap-2 rounded-lg border-2 border-[#183153] bg-[#183153] px-4 py-2 text-sm font-bold text-[#ffd43b] shadow-[0_3px_0_#000000] transition hover:bg-slate-800 active:translate-y-0.5"
                                     >
                                         <x-heroicon-o-stop class="h-4 w-4" />
-                                        <span>Selesai & Simpan Rekaman</span>
+                                        <span>Stop & Save Recording</span>
                                     </button>
 
                                     <span
                                         x-show="uploadingQuestions[{{ $qId }}]"
-                                        class="inline-flex items-center gap-1.5 text-xs font-medium text-warning-600"
+                                        class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-600"
                                     >
                                         <x-filament::loading-indicator class="h-4 w-4" />
-                                        Menyimpan audio ke server...
+                                        Saving audio to server...
                                     </span>
                                 </div>
 
                                 @if (filled($this->recordingUrls[$qId] ?? null))
                                     <div class="pt-2">
-                                        <p class="mb-1 text-xs font-medium text-success-600 dark:text-success-400">
-                                            Rekaman Tersimpan:
+                                        <p class="mb-1 text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                                            Saved Recording:
                                         </p>
                                         <audio
                                             controls
@@ -283,14 +403,14 @@
                                     rows="5"
                                     wire:model.blur="answers.{{ $qId }}"
                                     wire:change="saveTextAnswer({{ $qId }}, $event.target.value)"
-                                    placeholder="Tuliskan jawaban Anda di sini..."
-                                    class="select-text w-full rounded-lg border-gray-300 p-4 text-sm shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                                    placeholder="Type your answer here..."
+                                    class="select-text w-full rounded-xl border-2 border-[#183153] bg-white p-4 text-sm text-[#183153] focus:border-[#183153] focus:shadow-[0_3px_0_#ffd43b] focus:ring-0 dark:border-slate-600 dark:bg-slate-900 dark:text-white"
                                 ></textarea>
                             </div>
                         @endif
 
                         {{-- Prev / Next Navigation --}}
-                        <div class="flex items-center justify-between border-t border-gray-100 pt-4 dark:border-gray-800">
+                        <div class="flex items-center justify-between border-t-2 border-slate-200 pt-4 dark:border-slate-700">
                             <x-filament::button
                                 type="button"
                                 color="gray"
@@ -298,7 +418,7 @@
                                 :disabled="$this->currentIndex <= 0"
                                 x-bind:disabled="isRecording || isAnyUploading()"
                             >
-                                Sebelumnya
+                                Previous
                             </x-filament::button>
 
                             @if ($this->currentIndex < $totalQuestions - 1)
@@ -308,17 +428,28 @@
                                     wire:click="goToQuestion({{ $this->currentIndex + 1 }})"
                                     x-bind:disabled="isRecording || isAnyUploading()"
                                 >
-                                    Selanjutnya
+                                    Next
                                 </x-filament::button>
                             @else
-                                <x-filament::button
-                                    type="button"
-                                    color="success"
-                                    wire:click="mountAction('submit')"
-                                    x-bind:disabled="isRecording || isAnyUploading()"
-                                >
-                                    Kumpulkan Assessment
-                                </x-filament::button>
+                                @if ($unansweredCount > 0)
+                                    <x-filament::button
+                                        type="button"
+                                        color="warning"
+                                        x-on:click="showUnansweredModal = true"
+                                        x-bind:disabled="isRecording || isAnyUploading()"
+                                    >
+                                        Submit Assessment ({{ $unansweredCount }} Unanswered)
+                                    </x-filament::button>
+                                @else
+                                    <x-filament::button
+                                        type="button"
+                                        color="success"
+                                        wire:click="mountAction('submit')"
+                                        x-bind:disabled="isRecording || isAnyUploading()"
+                                    >
+                                        Submit Assessment
+                                    </x-filament::button>
+                                @endif
                             @endif
                         </div>
                     </div>
@@ -337,6 +468,7 @@
             timerInterval: null,
             isFullscreen: false,
             lastViolationAt: 0,
+            showUnansweredModal: false,
 
             // Microphone Permission State
             micStatus: 'checking',
@@ -356,14 +488,39 @@
                 this.startCountdown();
                 this.syncFullscreenState();
 
-                // Langsung minta izin mikrofon saat kuis dibuka
+                // Lock down translation at the root <html> & <head> level
+                document.documentElement.setAttribute('translate', 'no');
+                document.documentElement.classList.add('notranslate');
+                if (!document.querySelector('meta[name="google"][content="notranslate"]')) {
+                    const meta = document.createElement('meta');
+                    meta.name = 'google';
+                    meta.content = 'notranslate';
+                    document.head.appendChild(meta);
+                }
+
+                // Block right-click across the entire window (including topbar, margins & overlays)
+                window.addEventListener('contextmenu', (e) => {
+                    e.preventDefault();
+                    return false;
+                }, { capture: true });
+
+                // Block copy/cut/paste globally except inside essay inputs
+                ['copy', 'cut', 'paste'].forEach((evt) => {
+                    window.addEventListener(evt, (e) => {
+                        if (e.target.tagName !== 'TEXTAREA' && e.target.tagName !== 'INPUT') {
+                            e.preventDefault();
+                        }
+                    }, { capture: true });
+                });
+
+                // Prompt for microphone permission immediately when the assessment opens
                 if (this.requiresMic) {
                     this.requestMicPermission();
                 } else {
                     this.micStatus = 'granted';
                 }
 
-                // Monitor perubahan Fullscreen
+                // Monitor Fullscreen changes
                 document.addEventListener('fullscreenchange', () => {
                     const wasFullscreen = this.isFullscreen;
                     this.syncFullscreenState();
@@ -373,14 +530,14 @@
                     }
                 });
 
-                // Monitor pindah tab / minimize browser
+                // Monitor tab switching / browser minimizing
                 document.addEventListener('visibilitychange', () => {
                     if (document.hidden) {
                         this.triggerViolation('tab_switch');
                     }
                 });
 
-                // Blokir shortcut DevTools, View Source, Copy, dan Print
+                // Block DevTools, View Source, Copy, and Print shortcuts
                 document.addEventListener('keydown', (e) => {
                     const key = e.key.toLowerCase();
                     if (
@@ -401,7 +558,7 @@
 
                 if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
                     this.micStatus = 'unsupported';
-                    this.micErrorMessage = 'Browser Anda tidak mendukung perekaman audio. Gunakan Chrome/Safari/Edge terbaru.';
+                    this.micErrorMessage = 'Your browser does not support audio recording. Please use the latest version of Chrome, Safari, or Edge.';
                     return;
                 }
 
@@ -412,7 +569,7 @@
                     this.micErrorMessage = '';
                 } catch (err) {
                     this.micStatus = 'denied';
-                    this.micErrorMessage = 'Akses mikrofon diperlukan untuk soal rekaman suara. Klik "Izinkan Mikrofon" atau aktifkan lewat ikon gembok di bilah alamat browser.';
+                    this.micErrorMessage = 'Microphone access is required for speaking/audio questions. Click "Allow Microphone" or enable it via the lock icon in your browser\'s address bar.';
                 }
             },
 
@@ -421,7 +578,7 @@
             },
 
             async enterFullscreen() {
-                // Minta izin mikrofon juga di sini karena ini adalah klik user gesture pertama
+                // Request microphone permission here too since this is the first user gesture
                 if (this.requiresMic && this.micStatus !== 'granted') {
                     this.requestMicPermission(true);
                 }
@@ -432,7 +589,7 @@
                     }
                     this.syncFullscreenState();
                 } catch (err) {
-                    alert('Browser menolak mode layar penuh otomatis. Tekan F11 atau izinkan fullscreen pada browser Anda.');
+                    alert('Your browser blocked automatic fullscreen mode. Please press F11 or allow fullscreen permissions in your browser.');
                 }
             },
 
@@ -520,7 +677,7 @@
                     }, 1000);
                 } catch (err) {
                     this.micStatus = 'denied';
-                    alert('Tidak dapat mengakses mikrofon. Pastikan izin mikrofon browser aktif.');
+                    alert('Unable to access the microphone. Please make sure browser microphone permissions are enabled.');
                 }
             },
 
@@ -543,7 +700,7 @@
                     },
                     () => {
                         this.uploadingQuestions[questionId] = false;
-                        alert('Gagal mengunggah rekaman audio. Silakan coba lagi.');
+                        alert('Failed to upload audio recording. Please try again.');
                     }
                 );
             }

@@ -15,6 +15,7 @@ use Filament\Navigation\NavigationGroup;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\AccountWidget;
 use Filament\Widgets\FilamentInfoWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -36,12 +37,37 @@ class AdminPanelProvider extends PanelProvider
             ->maxContentWidth('full')
             ->sidebarWidth('md')
             ->collapsibleNavigationGroups(true)
+            ->navigationGroups([
+                NavigationGroup::make()
+                    ->label('Teaching')
+                    ->icon(Heroicon::AcademicCap),
+                NavigationGroup::make()
+                    ->label('Shop')
+                    ->collapsed(),
+            ])
+            ->sidebarCollapsibleOnDesktop()
             ->defaultThemeMode(ThemeMode::Light)
             ->login()
             ->colors([
-                'primary' => Color::Blue,
-                'ivory' => '#E2DFD7'
-            ])
+            'primary' => [
+                50  => '#fefce8',
+                100 => '#fef9c3',
+                200 => '#fef08a',
+                300 => '#ffe066',
+                400 => '#ffd43b', // Signature Font Awesome Sunshine Yellow
+                500 => '#fcc419',
+                600 => '#fab005',
+                700 => '#f59f00',
+                800 => '#e67700',
+                900 => '#d9480f',
+                950 => '#662b00',
+            ],
+            'gray'    => Color::Slate,
+            'info'    => Color::Sky,
+            'success' => Color::Emerald,
+            'warning' => Color::Orange,
+            'danger'  => Color::Rose,
+        ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverResources(in: app_path('Filament/Resources/BeeTheWord'), for: 'App\Filament\Resources\BeeTheWord')
             ->discoverResources(in: app_path('Filament/Resources/Teaching'), for: 'App\Filament\Resources\Teaching')

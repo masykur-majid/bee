@@ -36,7 +36,7 @@ class AssessmentResource extends Resource
     // Label khusus di menu sidebar (opsional, jika tidak diisi akan mengikuti $pluralModelLabel)
     protected static ?string $navigationLabel = 'Manage Assessment';
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::DocumentText;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::ClipboardDocumentList;
 
     public static function getNavigationGroup(): string | UnitEnum | null
     {

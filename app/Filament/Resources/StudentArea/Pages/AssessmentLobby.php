@@ -10,6 +10,7 @@ use BackedEnum;
 use BezhanSalleh\FilamentShield\Traits\HasPageShield;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
@@ -21,7 +22,7 @@ class AssessmentLobby extends Page
 
     protected static ?string $slug = 'assessment-lobby';
 
-    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-academic-cap';
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::RocketLaunch;
 
     protected static ?string $navigationLabel = 'Assessment Lobby';
 

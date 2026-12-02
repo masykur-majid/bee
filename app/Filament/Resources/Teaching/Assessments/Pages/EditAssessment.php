@@ -14,6 +14,8 @@ class EditAssessment extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            $this->getSaveFormAction()
+                ->formId('form'),
             ViewAction::make(),
             DeleteAction::make(),
         ];

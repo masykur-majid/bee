@@ -21,7 +21,7 @@ class TeachingLogResource extends Resource
 {
     protected static ?string $model = TeachingLog::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::PencilSquare;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::BookmarkSquare;
 
     protected static string|UnitEnum|null $navigationGroup = 'Teaching';
 
