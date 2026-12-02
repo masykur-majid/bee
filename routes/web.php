@@ -25,3 +25,10 @@ use Illuminate\Support\Facades\Route;
 //     ->name('spelling.store');
 
 // Route::resource('/sb', WordController::class);
+
+Route::get('/wordbench', function () {
+    return view('wordbench');
+})->name('wordbench');
+
+Route::get('/api/words', [SpellingController::class, 'index']);
+Route::get('/api/words', [SpellingController::class, 'words'])->name('spelling.words');

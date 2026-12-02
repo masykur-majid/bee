@@ -11,7 +11,7 @@ class SpellingController extends Controller
 {
     public function index()
     {
-        return view('spelling');
+        return view('wordbench');
     }
 
     public function words(Request $request): JsonResponse
