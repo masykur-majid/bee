@@ -38,14 +38,27 @@ class Assessment extends Model
 
     public function questions(): HasMany
     {
-        return $this->hasMany(AssessmentQuestion::class)->orderBy('order_num');
+        return $this->hasMany(AssessmentQuestion::class)
+                    ->whereNull('assessment_section_id')
+                    ->orderBy('order_num');;
     }
 
     public function completions(): HasMany
     {
         return $this->hasMany(AssessmentCompletion::class);
     }
+    public function allQuestions(): HasMany
+    {
+        return $this->hasMany(AssessmentQuestion::class)
+            ->orderBy('order_num');
+    }
 
+    public function sections(): HasMany
+    {
+        return $this->hasMany(AssessmentSection::class)
+            ->orderBy('order_num');
+    }
+    
     //query untuk ngambil semua siswa yang di-assign assessment berdasarkan kelas mereka
     public function assignedStudent(): Builder{
         $classGroupId = $this->classGroups()?->pluck('class_groups.id');

@@ -10,6 +10,7 @@ enum QuestionType: string implements HasColor, HasLabel
     case MultipleChoice = 'multiple_choice';
     case Essay = 'essay';
     case Audio = 'audio';
+    case Speaking = 'speaking';
 
     public function getLabel(): ?string
     {
@@ -17,6 +18,7 @@ enum QuestionType: string implements HasColor, HasLabel
             self::MultipleChoice => 'Multiple Choice',
             self::Essay => 'Essay',
             self::Audio => 'Audio Recording',
+            self::Speaking => 'Speaking',
         };
     }
 
@@ -26,6 +28,7 @@ enum QuestionType: string implements HasColor, HasLabel
             self::MultipleChoice => 'info',
             self::Essay => 'warning',
             self::Audio => 'success',
+            self::Speaking => 'success',
         };
     }
 }

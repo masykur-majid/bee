@@ -54,7 +54,7 @@
 
             <select
                 id="difficultySelect"
-                class="cursor-pointer rounded-xl border-2 border-[#183153] bg-white px-3 py-1.5 text-xs font-extrabold text-[#183153] shadow-[0_3px_0_#183153] focus:bg-[#ffd43b] focus:outline-none"
+                class="cursor-pointer hidden rounded-xl border-2 border-[#183153] bg-white px-3 py-1.5 text-xs font-extrabold text-[#183153] shadow-[0_3px_0_#183153] focus:bg-[#ffd43b] focus:outline-none"
             >
                 <option value="all">All Levels</option>
                 <option value="beginner">Beginner</option>
@@ -68,15 +68,20 @@
     <div class="rounded-2xl border-2 border-[#183153] bg-[#f3f4f6] p-6 shadow-[0_6px_0_#183153] space-y-5">
 
         <!-- 15s Timer -->
-        <div class="rounded-xl border-2 border-[#183153] bg-white p-3.5 shadow-[0_3px_0_#183153]">
-            <div class="flex items-center justify-between text-xs font-extrabold mb-2">
-                <span class="uppercase tracking-wider text-slate-500">Time Left</span>
-                <span id="timerText" class="font-mono text-sm font-black text-[#183153]">15s</span>
+        <div class="mb-6">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-extrabold tracking-widest uppercase text-slate-500">
+                    TIME LEFT
+                </span>
+                <span id="timerText" class="text-sm font-black font-mono text-rose-600">
+                    30s
+                </span>
             </div>
-            <div class="h-3 w-full overflow-hidden rounded-full border-2 border-[#183153] bg-[#f3f4f6]">
+
+            <div class="w-full h-3 bg-white border-2 border-[#162447] rounded-full overflow-hidden">
                 <div
                     id="timerFill"
-                    class="h-full bg-[#ffd43b] transition-all duration-300"
+                    class="h-full bg-[#FFD12E] transition-all duration-200 ease-linear"
                     style="width: 100%;"
                 ></div>
             </div>

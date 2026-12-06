@@ -3,60 +3,39 @@
 namespace App\Filament\Resources\StudentArea\Pages;
 
 use App\Enums\AssessmentStatus;
+use App\Filament\Resources\StudentArea\Pages\AssessmentRoom;
 use App\Models\Assessment;
 use App\Models\AssessmentCompletion;
 use App\Models\Student;
-use BackedEnum;
-use BezhanSalleh\FilamentShield\Traits\HasPageShield;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
-use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
-use Livewire\Attributes\Locked;
 
 class AssessmentLobby extends Page
 {
-    use HasPageShield;
-
     protected static ?string $slug = 'assessment-lobby';
-
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::RocketLaunch;
-
-    protected static ?string $navigationLabel = 'Assessment Lobby';
 
     protected static ?string $title = 'Assessment Lobby';
 
     protected string $view = 'filament.pages.assessment-lobby';
 
-    #[Locked]
-    public ?int $studentId = null;
-
-    #[Locked]
-    public ?int $classGroupId = null;
-
-    public static function canAccess(): bool
+    #[Computed]
+    public function student(): ?Student
     {
-        $user = Auth::user();
-
-        return $user ? $user->can(static::getPagePermission()) : false;
+        return Student::where('user_id', auth()->id())->first();
     }
 
-    public function booted(): void
+    #[Computed]
+    public function studentId(): ?int
     {
-        abort_unless(static::canAccess(), 403, 'Anda tidak memiliki izin untuk mengakses halaman ini.');
+        return $this->student?->id;
     }
-    
-    public function mount(): void
-    {
-        $student = Student::query()
-            ->where('user_id', Auth::id())
-            ->where('status', 'active')
-            ->first();
 
-        $this->studentId = $student?->id;
-        $this->classGroupId = $student?->class_group_id;
+    #[Computed]
+    public function classGroupId(): ?int
+    {
+        return $this->student?->class_group_id;
     }
 
     #[Computed]
@@ -66,42 +45,36 @@ class AssessmentLobby extends Page
             return collect();
         }
 
-        $userId = Auth::id();
+        $now = now();
+
+        $completions = AssessmentCompletion::where('user_id', auth()->id())
+            ->get()
+            ->keyBy('assessment_id');
 
         return Assessment::query()
-            ->select([
-                'id',
-                'title',
-                'description',
-                'school_subject',
-                'duration_minutes',
-                'starts_at',
-                'ends_at',
-                'is_active',
-            ])
             ->where('is_active', true)
             ->whereHas('classGroups', fn ($q) => $q->where('class_groups.id', $this->classGroupId))
-            ->with([
-                'completions' => fn ($q) => $q->where('user_id', $userId),
-            ])
-            ->withCount('questions')
-            ->orderByRaw('CASE WHEN starts_at IS NULL THEN 1 ELSE 0 END, starts_at ASC')
+            ->withCount('allQuestions as questions_count')
+            ->orderByDesc('created_at')
             ->get()
-            ->map(function (Assessment $assessment) {
-                $completion = $assessment->completions->first();
-                $isCompleted = $this->isCompletionClosed($completion);
+            ->map(function (Assessment $assessment) use ($completions, $now): Assessment {
+                $completion = $completions->get($assessment->id);
+                $statusValue = $completion?->status instanceof \BackedEnum
+                    ? $completion->status->value
+                    : (string) ($completion?->status ?? '');
 
-                $now = now();
-                $isUpcoming = $assessment->starts_at && $now->lt($assessment->starts_at);
-                $isExpired = $assessment->ends_at && $now->gt($assessment->ends_at) && ! $isCompleted;
-                $isInProgress = ! $isCompleted && $completion !== null;
+                $isCompleted = $statusValue === AssessmentStatus::Completed->value || $statusValue === 'completed';
+                $isInProgress = $statusValue === AssessmentStatus::InProgress->value || $statusValue === 'in_progress';
+                $isUpcoming = ! $isCompleted && ! $isInProgress && $assessment->starts_at && $now->lt($assessment->starts_at);
+                $isExpired = ! $isCompleted && $assessment->ends_at && $now->gt($assessment->ends_at);
+                $canEnter = ! $isCompleted && ! $isUpcoming && ! $isExpired;
 
-                $assessment->setAttribute('student_completion', $completion);
-                $assessment->setAttribute('is_completed', $isCompleted);
-                $assessment->setAttribute('is_upcoming', $isUpcoming);
-                $assessment->setAttribute('is_expired', $isExpired);
-                $assessment->setAttribute('is_in_progress', $isInProgress);
-                $assessment->setAttribute('can_enter', ! $isCompleted && ! $isUpcoming && ! $isExpired);
+                $assessment->student_completion = $completion;
+                $assessment->is_completed = $isCompleted;
+                $assessment->is_in_progress = $isInProgress;
+                $assessment->is_upcoming = $isUpcoming;
+                $assessment->is_expired = $isExpired;
+                $assessment->can_enter = $canEnter;
 
                 return $assessment;
             });
@@ -109,11 +82,9 @@ class AssessmentLobby extends Page
 
     public function enterAssessmentRoom(int $assessmentId): void
     {
-        $user = Auth::user();
-
         if (! $this->studentId || ! $this->classGroupId) {
             Notification::make()
-                ->title('Your student profile or class assignment is inactive.')
+                ->title('Student profile inactive')
                 ->danger()
                 ->send();
 
@@ -128,64 +99,61 @@ class AssessmentLobby extends Page
 
         if (! $assessment) {
             Notification::make()
-                ->title('You are not authorized to enter this assessment room.')
+                ->title('Assessment not found or unavailable')
                 ->danger()
                 ->send();
 
             return;
         }
 
-        if ($assessment->starts_at && now()->lt($assessment->starts_at)) {
+        $now = now();
+
+        if ($assessment->starts_at && $now->lt($assessment->starts_at)) {
             Notification::make()
-                ->title('This assessment has not started yet.')
+                ->title('This assessment has not started yet')
                 ->warning()
                 ->send();
 
             return;
         }
 
-        if ($assessment->ends_at && now()->gt($assessment->ends_at)) {
+        if ($assessment->ends_at && $now->gt($assessment->ends_at)) {
             Notification::make()
-                ->title('The deadline for this assessment has passed.')
+                ->title('The deadline for this assessment has passed')
                 ->danger()
                 ->send();
 
             return;
         }
 
-        $completion = AssessmentCompletion::createOrFirst(
+        $completion = AssessmentCompletion::firstOrCreate(
             [
                 'assessment_id' => $assessment->id,
-                'user_id' => $user->id,
+                'user_id'       => auth()->id(),
             ],
             [
-                'started_at' => now(),
-                'status' => AssessmentStatus::InProgress,
-                'tab_switches' => 0,
+                'started_at'    => $now,
+                'status'        => 'in_progress',
+                'tab_switches'  => 0,
+                'section_plays' => [],
             ]
         );
 
-        if ($this->isCompletionClosed($completion)) {
+        $statusValue = $completion->status instanceof \BackedEnum
+            ? $completion->status->value
+            : (string) $completion->status;
+
+        if ($statusValue === 'completed') {
             Notification::make()
-                ->title('You have already completed this assessment.')
+                ->title('You have already completed this assessment')
                 ->warning()
                 ->send();
 
             return;
         }
 
-        $this->redirect(AssessmentRoom::getUrl(['record' => $assessment->id]));
-    }
+        session()->put('active_assessment_id', $assessment->id);
 
-    protected function isCompletionClosed(?AssessmentCompletion $completion): bool
-    {
-        if (! $completion) {
-            return false;
-        }
-
-        return in_array($completion->status, [
-            AssessmentStatus::Completed,
-            AssessmentStatus::AutoSubmitted,
-        ], true) || $completion->completed_at !== null;
+        $this->redirect(AssessmentRoom::getUrl(), navigate: true);
     }
 }

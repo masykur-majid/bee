@@ -4,11 +4,14 @@ namespace App\Filament\Resources\Teaching\Assessments;
 
 use App\Filament\Resources\Teaching\Assessments\Pages\CreateAssessment;
 use App\Filament\Resources\Teaching\Assessments\Pages\EditAssessment;
+use App\Filament\Resources\Teaching\Assessments\Pages\GradeStudentSubmission;
 use App\Filament\Resources\Teaching\Assessments\Pages\ListAssessments;
+use App\Filament\Resources\Teaching\Assessments\Pages\ManageAssessmentItem;
 use App\Filament\Resources\Teaching\Assessments\Pages\StudentAssessmentPage;
 use App\Filament\Resources\Teaching\Assessments\Pages\TakeAssessment;
 use App\Filament\Resources\Teaching\Assessments\Pages\ViewAssessment;
 use App\Filament\Resources\Teaching\Assessments\RelationManagers\CompletionsRelationManager;
+use App\Filament\Resources\Teaching\Assessments\RelationManagers\SectionsRelationManager;
 use App\Filament\Resources\Teaching\Assessments\Schemas\AssessmentForm;
 use App\Filament\Resources\Teaching\Assessments\Schemas\AssessmentInfolist;
 use App\Filament\Resources\Teaching\Assessments\Tables\AssessmentsTable;
@@ -67,6 +70,7 @@ class AssessmentResource extends Resource
     {
         return [
             CompletionsRelationManager::class,
+            SectionsRelationManager::class,
         ];
     }
 
@@ -77,7 +81,9 @@ class AssessmentResource extends Resource
             'create' => CreateAssessment::route('/create'),
             'view' => ViewAssessment::route('/{record}'),
             'edit' => EditAssessment::route('/{record}/edit'),
-            'grade' => Pages\GradeStudentSubmission::route('/{record}/grade/{student}'),
+            'grade' => GradeStudentSubmission::route('/{record}/grade/{student}'),
+            'manage-item'       => ManageAssessmentItem::route('/{record}/items/manage'),
+            // 'grade-by-question' => GradeByQuestion::route('/{record}/grade'),
             
         ];
     }

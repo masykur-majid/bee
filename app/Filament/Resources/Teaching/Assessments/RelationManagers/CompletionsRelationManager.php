@@ -10,7 +10,10 @@ use App\Models\AssessmentSubmission;
 use App\Models\ClassGroup;
 use App\Models\Student;
 use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
 use Filament\Actions\CreateAction;
+use Filament\Forms\Components\Radio;
+use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -24,127 +27,85 @@ class CompletionsRelationManager extends RelationManager
 {
     protected static string $relationship = 'completions';
 
-    public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
-    {
-        return $pageClass === ViewAssessment::class
-            && (Auth::user()?->hasRole(['admin', 'super_admin']) ?? false);
-    }
+    protected static ?string $title = 'Peserta & Sesi Ujian';
 
     public function table(Table $table): Table
     {
-        $assessment = $this->getOwnerRecord();
-        $classGroupId = $assessment->classGroups()->pluck('class_groups.id');
-
-        $assessmentTakers = AssessmentCompletion::where('assessment_id', $assessment->id)->get()->keyBy('user_id');
-
         return $table
-            ->query(
-                Student::query()->whereIn('class_group_id', $classGroupId)->with(['classGroup'])
-            )
             ->columns([
-                TextColumn::make('name')
+                TextColumn::make('user.name')
                     ->label('Nama Siswa')
                     ->searchable()
                     ->sortable(),
 
-                TextColumn::make('classGroup.class_name')
-                    ->label('Kelas')
-                    ->badge()
-                    ->color('info')
-                    ->placeholder('-'),
-
                 TextColumn::make('status')
                     ->badge()
-                    ->sortable()
-                    ->state(function(Student $record) use ($assessment, $assessmentTakers){
-                        $starts_at = $assessment->starts_at;
-                        $currenStatus = $assessmentTakers->get($record->user_id)?->status;
+                    ->color(fn (string $state): string => match ($state) {
+                        'in_progress' => 'warning',
+                        'completed'   => 'success',
+                        'abandoned'   => 'danger',
+                        default       => 'gray',
+                    }),
 
-                        if(now() <= $starts_at){
-                            return AssessmentStatus::NotStarted;
-                        }
-
-                        if(now() >= $starts_at && !$currenStatus){
-                            return AssessmentStatus::Assigned;
-                        }
-
-                        return $currenStatus
-;
-                    })
-                    ->placeholder('assigned'),
-                
                 TextColumn::make('tab_switches')
-                    ->label('Pindah Tab')
-                    ->suffix('x')
-                    ->alignCenter()
-                    ->color(fn (int $state): string => $state > 0 ? 'warning' : 'gray'),
-
-                TextColumn::make('started_at')
-                    ->label('Waktu Mulai')
-                    ->state( fn(Student $record) =>  $assessmentTakers->get($record->user_id)?->started_at)
-                    ->dateTime('d M Y, H:i')
-                    ->placeholder('-')
+                    ->label('Tab Switch')
+                    ->numeric()
                     ->sortable(),
+
+                TextColumn::make('final_score')
+                    ->label('Skor Akhir')
+                    ->numeric(2)
+                    ->placeholder('-'),
 
                 TextColumn::make('completed_at')
-                    ->label('Waktu Selesai')
-                    ->state( fn(Student $record) =>  $assessmentTakers->get($record->user_id)?->completed_at)
+                    ->label('Selesai Pada')
                     ->dateTime('d M Y, H:i')
-                    ->placeholder('-')
-                    ->sortable(),
-            ])
-            ->filters([
-                SelectFilter::make('class_group_id')
-                    ->label('Filter Kelas')
-                    ->options(fn () => ClassGroup::pluck('class_name', 'id')->all())
-                    ->searchable()
-                    ->query(fn (Builder $query, array $data): Builder => $query->when(
-                        $data['value'],
-                        fn (Builder $query, $classGroupId): Builder => $query->whereHas(
-                            'user.student',
-                            fn (Builder $q): Builder => $q->where('class_group_id', $classGroupId)
-                        )
-                    )),
-
-                SelectFilter::make('status')
-                    ->label('Status')
-                    ->options(
-                        collect(AssessmentStatus::cases())
-                            ->mapWithKeys(fn (AssessmentStatus $status): array => [
-                                $status->value => $status->getLabel(),
-                            ])
-                            ->all()
-                    )
-                    ->query(function (Builder $query, array $data): Builder {
-                        $value = $data['value'] ?? null;
-
-                        if (blank($value)) {
-                            return $query;
-                        }
-
-                        $assessmentId = $this->getOwnerRecord()->id;
-
-                        if ($value === AssessmentStatus::NotStarted->value) {
-                            return $query->whereDoesntHave('user.assessmentCompletions', function (Builder $q) use ($assessmentId) {
-                                $q->where('assessment_id', $assessmentId);
-                            });
-                        }
-
-                        return $query->whereHas('user.assessmentCompletions', function (Builder $q) use ($assessmentId, $value) {
-                            $q->where('assessment_id', $assessmentId)
-                            ->where('status', $value);
-                        });
-                    }),
+                    ->placeholder('Belum selesai'),
             ])
             ->recordActions([
-                Action::make('lihat_jawaban')
-                    ->label('Assess & Grade')
-                    ->icon(Heroicon::Pencil)
+                Action::make('reset_exam')
+                    ->label('Reset Ujian')
+                    ->icon('heroicon-o-arrow-path')
                     ->color('danger')
-                    ->url(fn (Student $record) => AssessmentResource::getUrl('grade', [
-                        'record' => $this->getOwnerRecord(),
-                        'student' => $record,
-                    ])),
+                    ->requiresConfirmation()
+                    ->modalHeading('Reset Ujian Siswa')
+                    ->modalDescription('Seluruh jawaban, rekaman suara, tab switch, jatah putar audio, dan skor siswa pada paket ujian ini akan dihapus.')
+                    ->schema([
+                        Radio::make('mode')
+                            ->label('Tindakan Setelah Reset')
+                            ->options([
+                                'delete_session' => 'Hapus sesi ujian (Siswa klik "Mulai Ujian" lagi dari awal)',
+                                'restart_timer'  => 'Langsung mulai ulang timer sekarang (Status kembali "in_progress")',
+                            ])
+                            ->default('delete_session')
+                            ->required(),
+                    ])
+                    ->action(function (AssessmentCompletion $record, array $data): void {
+                        $deleteSession = ($data['mode'] ?? 'delete_session') === 'delete_session';
+
+                        $record->resetForStudent(deleteSession: $deleteSession);
+
+                        Notification::make()
+                            ->title('Ujian Siswa Berhasil Di-reset')
+                            ->body("Data pengerjaan milik {$record->user->name} telah dibersihkan.")
+                            ->success()
+                            ->send();
+                    }),
+            ])
+            ->toolbarActions([
+                BulkAction::make('bulk_reset')
+                    ->label('Reset Ujian Terpilih')
+                    ->icon('heroicon-o-arrow-path')
+                    ->color('danger')
+                    ->requiresConfirmation()
+                    ->action(function ($records): void {
+                        $records->each(fn (AssessmentCompletion $record) => $record->resetForStudent(deleteSession: true));
+
+                        Notification::make()
+                            ->title('Semua Sesi Terpilih Berhasil Di-reset')
+                            ->success()
+                            ->send();
+                    }),
             ]);
     }
 }

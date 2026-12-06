@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\Route;
 // Route::resource('/sb', WordController::class);
 
 Route::get('/wordbench', function () {
-    return view('wordbench');
+    return view('wordbench.wordbench-ui');
 })->name('wordbench');
 
 Route::get('/api/words', [SpellingController::class, 'index']);

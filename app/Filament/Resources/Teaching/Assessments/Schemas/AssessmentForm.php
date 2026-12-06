@@ -16,213 +16,93 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Filament\Support\Colors\Color;
+use Filament\Support\Icons\Heroicon;
 
 class AssessmentForm
 {
     public static function configure(Schema $schema): Schema
     {
         return $schema
-            ->columns(3)
+            ->columns(1)
             ->components([
                 Section::make('Assessment Information')
-                ->columnSpan(2)
-                ->schema([
-                    Select::make('school_subject')
-                        ->label('Subject')
-                        ->options(SchoolSubject::class)
-                        ->searchable()
-                        ->required(),
+                    ->columns(5)
+                    ->schema([
                         
-                    TextInput::make('title')
-                        ->required(),
 
-                    Select::make('class_group_id')
-                        ->label('Assigned to')
-                        ->relationship('classGroups', 'class_name')
-                        ->multiple()
-                        ->searchable()
-                        ->preload()
-                        ->required(),
+                        TextInput::make('title')
+                            ->required()
+                            ->columnSpanfull(),
 
-                    Textarea::make('description')
-                        ->columnSpanFull(),
+                        
 
-                    Toggle::make('is_active')
-                        ->label('Activate the Assessment')
-                        ->required(),
-                ]),
+                        Select::make('school_subject')
+                            ->label('Subject')
+                            ->options(SchoolSubject::class)
+                            ->searchable()
+                            ->required()
+                            ->columnSpan(2),
+                        
+                        TextInput::make('duration_minutes')
+                            ->label('Duration (in Minute)')
+                            ->numeric()
+                            ->minValue(1)
+                            ->default(60)
+                            ->required()
+                            ->columnSpan(1),
 
-                Section::make('Assessment Time')
-                ->columnSpan(1)
-                ->schema([
-                    TextInput::make('duration_minutes')
-                        ->label('Duration (in Minute)')
-                        ->numeric()
-                        ->minValue(1)
-                        ->default(60)
-                        ->required(),
+                        DateTimePicker::make('starts_at')
+                            ->label('Start Time')
+                            ->seconds(false)
+                            ->columnSpan(1),
 
-                    DateTimePicker::make('starts_at')
-                        ->label('Start Time')
-                        ->seconds(false),
+                        DateTimePicker::make('ends_at')
+                            ->label('End Time')
+                            ->seconds(false)
+                            ->after('starts_at')
+                            ->columnSpan(1),
+                        
 
-                    DateTimePicker::make('ends_at')
-                        ->label('End Time')
-                        ->seconds(false)
-                        ->after('starts_at'),
-                ]),
+                        Select::make('class_group_id')
+                            ->label('Assigned to')
+                            ->relationship('classGroups', 'class_name')
+                            ->multiple()
+                            ->searchable()
+                            ->preload()
+                            ->required()
+                            ->columnSpan(3),
 
-                Section::make('Questions')
-                ->columnSpanFull()
-                ->columns(2)
-                ->schema([
-                    TextEntry::make('total_points_indicator')
-                        ->label('Total Score Weight')
-                        ->columnSpanFull()
-                        ->state(function (Get $get): string {
-                            $total = collect($get('questions') ?? [])
-                                ->sum(fn ($item): float => (float) ($item['max_score'] ?? 0));
+                            Toggle::make('is_active')
+                            ->label('Activate the Assessment')
+                            ->required()
+                            ->onIcon(Heroicon::Check)
+                            ->offIcon(Heroicon::XMark)
+                            ->onColor('success')
+                            ->offColor('danger')
+                            ->inline(false)
+                            ->columnSpan(1),
 
-                            $remaining = 100 - $total;
-                            $status = $total > 100
-                                ? 'Exceeds maximum limit of 100 points (over by ' . abs($remaining) . ' points)'
-                                : "Remaining quota: {$remaining} points";
-
-                            return "{$total} / 100 Points - {$status}";
-                        })
-                        ->color(function (Get $get): string {
-                            $total = collect($get('questions') ?? [])
-                                ->sum(fn ($item): float => (float) ($item['max_score'] ?? 0));
-
-                            if ($total > 100) {
-                                return 'danger';
-                            }
-
-                            return $total === 100.0 ? 'success' : 'warning';
-                        })
-                        ->weight('bold'),
-
-                    Repeater::make('questions')
-                        ->label('Questions')
-                        ->columnSpanFull()
-                        ->relationship()
-                        ->orderColumn('order_num')
-                        ->live()
-                        ->rules([
-                            fn (): Closure => function (string $attribute, $value, Closure $fail): void {
-                                $totalScore = collect($value ?? [])
-                                    ->sum(fn ($item): float => (float) ($item['max_score'] ?? 0));
-
-                                if ($totalScore > 100) {
-                                    $fail("Total score across all questions is {$totalScore} points. The maximum allowed total is 100 points.");
-                                }
-                            },
-                        ])
-                        ->schema([
-                            Select::make('type')
-                                ->label('Question Type')
-                                ->options([
-                                    QuestionType::MultipleChoice->value => 'Multiple Choice (A/B/C/D)',
-                                    QuestionType::Essay->value => 'Essay / Short Answer',
-                                    QuestionType::Audio->value => 'Audio Recording (Speaking)',
-                                ])
-                                ->default(QuestionType::MultipleChoice->value)
-                                ->required()
-                                ->live(),
-
-                            TextInput::make('max_score')
-                                ->label('Max Score (Points)')
-                                ->numeric()
-                                ->minValue(0)
-                                ->maxValue(100)
-                                ->step(0.5)
-                                ->default(10)
-                                ->required()
-                                ->live(onBlur: true),
-                                
-                            FileUpload::make('audio_path')
-                                ->label('Question Audio File (Optional - MP3/WAV/OGG)')
-                                ->disk('public')
-                                ->directory('assessment-audios')
-                                ->acceptedFileTypes(['audio/mpeg', 'audio/wav', 'audio/ogg', 'audio/mp3'])
-                                ->maxSize(10240)
-                                ->live()
-                                ->columnSpanFull(),
-
-                            RichEditor::make('prompt')
-                                ->label('Question / Prompt')
-                                ->required()
-                                ->columnSpanFull(),
-
-                            KeyValue::make('options')
-                                ->label('Multiple Choice Options (Key: A, B, C, D)')
-                                ->keyLabel('Option (A/B/C/D)')
-                                ->valueLabel('Option Text')
-                                ->default([
-                                    'A' => '',
-                                    'B' => '',
-                                    'C' => '',
-                                    'D' => '',
-                                ])
-                                ->visible(fn (Get $get): bool => ($get('type')?->value ?? $get('type')) === QuestionType::MultipleChoice->value)
-                                ->required(fn (Get $get): bool => ($get('type')?->value ?? $get('type')) === QuestionType::MultipleChoice->value)
-                                ->columnSpanFull(),
-
-                            Textarea::make('correct_answer')
-                                ->label(fn (Get $get): string =>
-                                    ($get('type')?->value ?? $get('type')) === QuestionType::MultipleChoice->value
-                                        ? 'Correct Option Key'
-                                        : 'Answer Key / Grading Rubric (Optional)'
-                                )
-                                ->placeholder(fn (Get $get): string =>
-                                    ($get('type')?->value ?? $get('type')) === QuestionType::MultipleChoice->value
-                                        ? 'Example: A'
-                                        : 'Enter exact text for short-answer auto-check, or write grading notes for essay...'
-                                )
-                                ->rows(2)
-                                ->visible(fn (Get $get): bool =>
-                                    in_array($get('type')?->value ?? $get('type'), [
-                                        QuestionType::MultipleChoice->value,
-                                        QuestionType::Essay->value,
-                                    ], true)
-                                )
-                                ->required(fn (Get $get): bool => ($get('type')?->value ?? $get('type')) === QuestionType::MultipleChoice->value)
-                                ->columnSpanFull(),
-
-                            TextInput::make('max_attempts')
-                                ->label(fn (Get $get): string =>
-                                    ($get('type')?->value ?? $get('type')) === QuestionType::Audio->value
-                                        ? 'Max Recording Attempts'
-                                        : 'Max Audio Plays'
-                                )
-                                ->numeric()
-                                ->default(3)
-                                ->minValue(1)
-                                ->maxValue(10)
-                                ->required()
-                                ->visible(fn (Get $get): bool =>
-                                    filled($get('audio_path')) ||
-                                    ($get('type')?->value ?? $get('type')) === QuestionType::Audio->value
-                                ),
-
-                            TextInput::make('max_duration_seconds')
-                                ->label('Max Recording Duration (Seconds)')
-                                ->numeric()
-                                ->default(30)
-                                ->minValue(5)
-                                ->maxValue(300)
-                                ->required()
-                                ->visible(fn (Get $get): bool => ($get('type')?->value ?? $get('type')) === QuestionType::Audio->value),
-                        ])
-                        ->columns(2)
-                        ->itemLabel(fn (array $state): string =>
-                            'Question (' . ($state['max_score'] ?? 0) . ' pts)'
-                        ),
-                ]),
-                                
+                        
+                    ]),         
             ]);
+    }
+
+     protected static function calculateTotalPoints(?array $sections, ?array $standaloneQuestions): float
+    {
+        $sectionPoints = collect($sections ?? [])
+            ->flatMap(fn ($section) => $section['questions'] ?? [])
+            ->sum(fn ($q): float => (float) ($q['max_score'] ?? 0));
+
+        $standalonePoints = collect($standaloneQuestions ?? [])
+            ->sum(fn ($q): float => (float) ($q['max_score'] ?? 0));
+
+        return $sectionPoints + $standalonePoints;
     }
 }

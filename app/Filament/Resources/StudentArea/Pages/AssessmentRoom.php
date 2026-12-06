@@ -2,501 +2,330 @@
 
 namespace App\Filament\Resources\StudentArea\Pages;
 
-use App\Enums\AssessmentStatus;
 use App\Enums\QuestionType;
-use App\Filament\Resources\StudentArea\Pages\AssessmentLobby;
 use App\Models\Assessment;
 use App\Models\AssessmentCompletion;
+use App\Models\AssessmentQuestion;
+use App\Models\AssessmentSection;
 use App\Models\AssessmentSubmission;
-use App\Models\Student;
-use BackedEnum;
-use BezhanSalleh\FilamentShield\Traits\HasPageShield;
-use Filament\Actions\Action;
-use Filament\Notifications\Notification;
 use Filament\Pages\Page;
-use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Computed;
-use Livewire\Attributes\Locked;
-use Livewire\Attributes\Url;
 use Livewire\WithFileUploads;
 
 class AssessmentRoom extends Page
 {
-    use HasPageShield;
     use WithFileUploads;
 
     protected static ?string $slug = 'assessment-room';
 
     protected static bool $shouldRegisterNavigation = false;
 
-    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-pencil-square';
-
     protected string $view = 'filament.pages.assessment-room';
+    
 
-    #[Url(as: 'record')]
-    #[Locked]
-    public int | string | null $recordId = null;
+    public Assessment $record;
+    public AssessmentCompletion $completion;
 
-    #[Locked]
-    public ?int $studentId = null;
+    public int $currentUnitIndex = 0;
+    public ?int $targetQuestionId = null;
 
-    #[Locked]
-    public ?int $classGroupId = null;
-
-    public ?Assessment $record = null;
-
-    public ?AssessmentCompletion $completion = null;
-
-    public int $currentIndex = 0;
-
-    /** @var array<int, mixed> */
     public array $answers = [];
-
-    /** @var array<int, int> */
-    #[Locked]
     public array $attemptsUsed = [];
-
-    /** @var array<int, string|null> */
     public array $recordingUrls = [];
-
-    #[Locked]
-    public int $remainingSeconds = 0;
-
-    #[Locked]
-    public int $violationCount = 0;
-
-    #[Locked]
-    public int $maxViolations = 4;
-
-    /** @var array<int, mixed> */
     public array $audioBlobs = [];
+    public array $sectionPlays = [];
 
-    public static function canAccess(): bool
+    public int $violationCount = 0;
+    public int $maxViolations = 3;
+
+    public function mount(int|string|null $record = null): void
     {
-        $user = Auth::user();
-        
-        // if (app()->isLocal()) return true;
+        $assessmentId = $record
+            ?? request()->query('assessment')
+            ?? session('active_assessment_id')
+            ?? session('assessment_id');
 
-        return $user ? $user->can(static::getPagePermission()) : false;
-
-        
-    }
-
-    public function booted(): void
-    {
-        abort_unless(static::canAccess(), 403, 'Anda tidak memiliki izin untuk mengakses halaman ini.');
-    }
-
-    public function mount(): void
-    {
-        // if (app()->isLocal() && ! auth()->user()?->student) {
-        //     auth()->loginUsingId(3);
-        // }
-
-        $id = $this->recordId ?? request()->query('record');
-        abort_if(blank($id), 404);
-
-        $user = Auth::user();
-
-        $student = Student::query()
-            ->where('user_id', $user->id)
-            ->where('status', 'active')
-            ->first();
-
-        abort_if(! $student || ! $student->class_group_id, 403, 'Inactive student profile or missing class assignment.');
-
-        $this->studentId = $student->id;
-        $this->classGroupId = $student->class_group_id;
-        $this->recordId = (int) $id;
-
-        $this->record = $this->loadAuthorizedAssessment($this->recordId, $this->classGroupId);
-        abort_if(! $this->record, 403, 'You are not authorized to enter this assessment room.');
-
-        if ($this->record->starts_at && now()->lt($this->record->starts_at)) {
-            abort(403, 'This assessment has not started yet.');
+        if (! $assessmentId) {
+            $this->redirect(AssessmentLobby::getUrl(), navigate: true);
+            return;
         }
 
-        if ($this->record->ends_at && now()->gt($this->record->ends_at)) {
-            abort(403, 'The deadline for this assessment has passed.');
-        }
+        $this->record = Assessment::with([
+            'sections.questions',
+            'questions',
+        ])->findOrFail($assessmentId);
 
-        $this->completion = AssessmentCompletion::createOrFirst(
+        $this->completion = AssessmentCompletion::firstOrCreate(
             [
                 'assessment_id' => $this->record->id,
-                'user_id' => $user->id,
+                'user_id'       => auth()->id(),
             ],
             [
-                'started_at' => now(),
-                'status' => AssessmentStatus::InProgress,
-                'tab_switches' => 0,
+                'started_at'    => now(),
+                'status'        => 'in_progress',
+                'tab_switches'  => 0,
+                'section_plays' => [],
             ]
         );
 
+        if ($this->completion->status === 'completed') {
+            $this->redirect(AssessmentLobby::getUrl(), navigate: true);
+            return;
+        }
+
         $this->violationCount = (int) ($this->completion->tab_switches ?? 0);
+        $this->sectionPlays = $this->completion->section_plays ?? [];
 
-        if ($this->isAssessmentClosed()) {
-            Notification::make()
-                ->title('You have already completed this assessment.')
-                ->warning()
-                ->send();
-
-            $this->redirect(AssessmentLobby::getUrl());
-            return;
-        }
-
-        $this->calculateRemainingSeconds();
-
-        if ($this->remainingSeconds <= 0) {
-            $this->submitAssessment(isAutoSubmit: true, status: AssessmentStatus::AutoSubmitted);
-            return;
-        }
-
-        $existingSubmissions = AssessmentSubmission::where('user_id', $user->id)
-            ->whereIn('assessment_question_id', $this->record->questions->pluck('id'))
+        // Hydrate existing submissions
+        $allQuestionIds = $this->flatQuestions->pluck('id');
+        $submissions = AssessmentSubmission::where('user_id', auth()->id())
+            ->whereIn('assessment_question_id', $allQuestionIds)
             ->get()
             ->keyBy('assessment_question_id');
 
-        foreach ($this->record->questions as $question) {
-            $sub = $existingSubmissions->get($question->id);
+        foreach ($this->flatQuestions as $question) {
+            $sub = $submissions->get($question->id);
+            $this->answers[$question->id] = $sub?->answer;
             $this->attemptsUsed[$question->id] = (int) ($sub?->attempts_used ?? 0);
+            $this->recordingUrls[$question->id] = ($sub?->recording_path && Storage::disk('public')->exists($sub->recording_path))
+                ? Storage::disk('public')->url($sub->recording_path)
+                : null;
+        }
+    }
 
-            $typeValue = $question->type instanceof BackedEnum ? $question->type->value : (string) $question->type;
-            $isAudioResponse = in_array($typeValue, [QuestionType::Audio->value, 'speaking'], true);
+    /**
+     * Build ordered Page Units:
+     * - Each AssessmentSection (with up to 5 questions) = 1 Page Unit
+     * - Each Standalone Question = 1 Page Unit
+     */
+    #[Computed]
+    public function pageUnits(): Collection
+    {
+        $rawUnits = collect();
 
-            if (! $sub) {
-                $this->answers[$question->id] = null;
-                $this->recordingUrls[$question->id] = null;
+        foreach ($this->record->sections as $section) {
+            $sectionQuestions = $section->questions->sortBy('order_num')->values();
+            if ($sectionQuestions->isEmpty()) {
                 continue;
             }
 
-            if ($isAudioResponse) {
-                $this->answers[$question->id] = $sub->recording_path;
-                $this->recordingUrls[$question->id] = filled($sub->recording_path)
-                    ? '/storage/' . ltrim(preg_replace('#^public/#', '', $sub->recording_path), '/')
-                    : null;
-            } else {
-                $this->answers[$question->id] = $sub->answer;
-                $this->recordingUrls[$question->id] = null;
-            }
-        }
-    }
-
-    public function hydrate(): void
-    {
-        if (! $this->record && filled($this->recordId) && filled($this->classGroupId)) {
-            $this->record = $this->loadAuthorizedAssessment((int) $this->recordId, (int) $this->classGroupId);
-        } elseif ($this->record && ! $this->record->relationLoaded('questions')) {
-            $this->record->load([
-                'questions' => fn ($q) => $q->select([
-                    'id', 'assessment_id', 'type', 'order_num', 'prompt',
-                    'audio_path', 'options', 'max_attempts', 'max_duration_seconds', 'max_score',
-                ])->orderBy('order_num'),
+            $rawUnits->push([
+                'key'       => 'section-' . $section->id,
+                'type'      => 'section',
+                'order_num' => (int) $section->order_num,
+                'section'   => $section,
+                'questions' => $sectionQuestions,
             ]);
         }
-    }
 
-    protected function loadAuthorizedAssessment(int $assessmentId, int $classGroupId): ?Assessment
-    {
-        return Assessment::query()
-            ->where('id', $assessmentId)
-            ->where('is_active', true)
-            ->whereHas('classGroups', fn ($q) => $q->where('class_groups.id', $classGroupId))
-            ->with([
-                'questions' => fn ($q) => $q->select([
-                    'id',
-                    'assessment_id',
-                    'type',
-                    'order_num',
-                    'prompt',
-                    'audio_path',
-                    'options',
-                    'max_attempts',
-                    'max_duration_seconds',
-                    'max_score',
-                ])->orderBy('order_num'),
-            ])
-            ->first();
-    }
-
-    protected function isAssessmentClosed(): bool
-    {
-        if (! $this->completion) {
-            return true;
-        }
-
-        return AssessmentCompletion::where('id', $this->completion->id)
-            ->where(function ($query) {
-                $query->whereIn('status', [
-                    AssessmentStatus::Completed,
-                    AssessmentStatus::AutoSubmitted,
-                ])->orWhereNotNull('completed_at');
-            })
-            ->exists();
-    }
-
-    protected function calculateRemainingSeconds(): void
-    {
-        if (! $this->record || ! $this->completion) {
-            return;
-        }
-
-        $startedAt = Carbon::parse($this->completion->started_at ?? now());
-        $deadline = $startedAt->copy()->addMinutes((int) ($this->record->duration_minutes ?? 60));
-
-        if ($this->record->ends_at && $this->record->ends_at->lt($deadline)) {
-            $deadline = $this->record->ends_at;
-        }
-
-        $this->remainingSeconds = max(0, (int) now()->diffInSeconds($deadline, false));
-    }
-
-    public function getTitle(): string
-    {
-        return $this->record?->title ?? 'Assessment Room';
-    }
-
-    public function goToQuestion(int $index): void
-    {
-        if (! $this->record) {
-            return;
-        }
-
-        $maxIndex = max(0, $this->record->questions->count() - 1);
-        $this->currentIndex = max(0, min($index, $maxIndex));
-        $this->dispatch('stop-all-audio');
-    }
-
-    public function recordViolation(string $reason = 'tab_switch'): void
-    {
-        if ($this->isAssessmentClosed()) {
-            return;
-        }
-
-        $updated = AssessmentCompletion::where('id', $this->completion->id)
-            ->whereNull('completed_at')
-            ->increment('tab_switches');
-
-        if ($updated === 0) {
-            return;
-        }
-
-        $this->violationCount = (int) AssessmentCompletion::where('id', $this->completion->id)
-            ->value('tab_switches');
-
-        if ($this->violationCount >= $this->maxViolations) {
-            $this->submitAssessment(
-                isAutoSubmit: true,
-                status: AssessmentStatus::AutoSubmitted,
-                customMessage: 'Maximum tab-switch warnings reached. Your assessment has been submitted automatically.'
-            );
-        }
-    }
-
-    public function recordAttempt(int $questionId): bool
-    {
-        if ($this->isAssessmentClosed()) {
-            return false;
-        }
-
-        $question = $this->record?->questions->firstWhere('id', $questionId);
-        if (! $question) {
-            return false;
-        }
-
-        $maxAttempts = (int) ($question->max_attempts ?? 3);
-
-        $submission = AssessmentSubmission::createOrFirst(
-            [
-                'user_id' => Auth::id(),
-                'assessment_question_id' => $questionId,
-            ],
-            [
-                'attempts_used' => 0,
-            ]
-        );
-
-        $affected = AssessmentSubmission::where('id', $submission->id)
-            ->where('attempts_used', '<', $maxAttempts)
-            ->increment('attempts_used');
-
-        $currentAttempts = (int) AssessmentSubmission::where('id', $submission->id)
-            ->value('attempts_used');
-
-        $this->attemptsUsed[$questionId] = $currentAttempts;
-
-        if ($affected === 0) {
-            Notification::make()
-                ->title("Maximum limit of {$maxAttempts} attempts reached.")
-                ->danger()
-                ->send();
-
-            return false;
-        }
-
-        return true;
-    }
-
-    public function saveTextAnswer(int $questionId, mixed $value): void
-    {
-        if ($this->isAssessmentClosed()) {
-            return;
-        }
-
-        $question = $this->record?->questions->firstWhere('id', $questionId);
-        if (! $question) {
-            return;
-        }
-
-        $this->answers[$questionId] = $value;
-
-        // 100% Atomic UPSERT (INSERT ... ON CONFLICT DO UPDATE) di PostgreSQL
-        AssessmentSubmission::upsert(
-            [
-                [
-                    'user_id' => Auth::id(),
-                    'assessment_question_id' => $questionId,
-                    'answer' => is_scalar($value) || is_null($value) ? $value : json_encode($value),
-                    'submitted_at' => now(),
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ],
-            ],
-            ['user_id', 'assessment_question_id'], // Kolom unique key
-            ['answer', 'submitted_at', 'updated_at'] // Kolom yang di-update jika bentrok
-        );
-    }
-
-    public function saveRecordedAudio(int $questionId): void
-    {
-        $blob = $this->audioBlobs[$questionId] ?? null;
-        if (! $blob) {
-            return;
-        }
-
-        if ($this->isAssessmentClosed()) {
-            unset($this->audioBlobs[$questionId]);
-            return;
-        }
-
-        $question = $this->record?->questions->firstWhere('id', $questionId);
-        if (! $question) {
-            unset($this->audioBlobs[$questionId]);
-            return;
-        }
-
-        // 1. Kunci jatah attempt secara atomic terlebih dahulu
-        if (! $this->recordAttempt($questionId)) {
-            unset($this->audioBlobs[$questionId]);
-            return;
-        }
-
-        $oldPath = AssessmentSubmission::where('user_id', Auth::id())
-            ->where('assessment_question_id', $questionId)
-            ->value('recording_path');
-
-        // 2. Simpan file baru dengan nama unik (tambahkan Str::random) agar tidak pernah menimpa file paralel
-        $extension = $blob->getClientOriginalExtension() ?: 'webm';
-        $filename = 'rec-' . Auth::id() . '-' . $questionId . '-' . now()->timestamp . '-' . \Illuminate\Support\Str::random(6) . '.' . $extension;
-        $path = $blob->storePubliclyAs('student-recordings', $filename, 'public');
-        unset($this->audioBlobs[$questionId]);
-
-        // 3. Atomic UPSERT ke PostgreSQL
-        AssessmentSubmission::upsert(
-            [
-                [
-                    'user_id' => Auth::id(),
-                    'assessment_question_id' => $questionId,
-                    'recording_path' => $path,
-                    'submitted_at' => now(),
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ],
-            ],
-            ['user_id', 'assessment_question_id'],
-            ['recording_path', 'submitted_at', 'updated_at']
-        );
-
-        // 4. Hapus file lama hanya setelah path baru sah tersimpan di DB
-        if (filled($oldPath) && $oldPath !== $path) {
-            Storage::disk('public')->delete($oldPath);
-        }
-
-        $this->answers[$questionId] = $path;
-        $this->recordingUrls[$questionId] = '/storage/' . ltrim($path, '/');
-
-        Notification::make()
-            ->title('Audio recording saved.')
-            ->success()
-            ->send();
-    }
-
-    public function submitAssessment(
-        bool $isAutoSubmit = false,
-        ?AssessmentStatus $status = null,
-        ?string $customMessage = null
-    ): void {
-        if (! $this->completion) {
-            return;
-        }
-
-        $finalStatus = $status ?? ($isAutoSubmit ? AssessmentStatus::AutoSubmitted : AssessmentStatus::Completed);
-
-        $updated = AssessmentCompletion::where('id', $this->completion->id)
-            ->whereNull('completed_at')
-            ->whereNotIn('status', [
-                AssessmentStatus::Completed,
-                AssessmentStatus::AutoSubmitted,
-            ])
-            ->update([
-                'status' => $finalStatus,
-                'completed_at' => now(),
+        foreach ($this->record->questions as $question) {
+            $rawUnits->push([
+                'key'       => 'question-' . $question->id,
+                'type'      => 'standalone',
+                'order_num' => (int) $question->order_num,
+                'section'   => null,
+                'questions' => collect([$question]),
             ]);
-
-        if ($updated === 0) {
-            $this->redirect(AssessmentLobby::getUrl());
-            return;
         }
 
-        Notification::make()
-            ->title($customMessage ?? ($isAutoSubmit
-                ? 'Time is up! Your answers were submitted automatically.'
-                : 'Assessment submitted successfully.'))
-            ->success()
-            ->send();
+        $displayNumber = 1;
 
-        $this->redirect(AssessmentLobby::getUrl());
+        return $rawUnits
+            ->sortBy('order_num')
+            ->values()
+            ->map(function (array $unit) use (&$displayNumber): array {
+                $mappedQuestions = $unit['questions']->map(function ($q) use (&$displayNumber) {
+                    $q->display_number = $displayNumber++;
+                    return $q;
+                });
+
+                $unit['questions'] = $mappedQuestions;
+                $unit['start_num'] = $mappedQuestions->first()->display_number;
+                $unit['end_num']   = $mappedQuestions->last()->display_number;
+
+                return $unit;
+            });
     }
 
-    public function updatedAnswers(mixed $value, string $key): void
+    #[Computed]
+    public function flatQuestions(): Collection
     {
-        $questionId = (int) $key;
-        $isValidQuestion = $this->record?->questions->contains('id', $questionId) ?? false;
+        return $this->pageUnits->flatMap(fn (array $unit) => $unit['questions'])->values();
+    }
 
-        if (! $isValidQuestion || $this->isAssessmentClosed()) {
-            unset($this->answers[$key]);
+    #[Computed]
+    public function remainingSeconds(): int
+    {
+        $endsAt = $this->completion->started_at->copy()->addMinutes((int) $this->record->duration_minutes);
+
+        if ($this->record->ends_at && $this->record->ends_at->lt($endsAt)) {
+            $endsAt = $this->record->ends_at;
         }
+
+        return max(0, (int) now()->diffInSeconds($endsAt, false));
     }
 
     #[Computed]
     public function hasAudioQuestions(): bool
     {
-        return $this->record?->questions
-            ->contains(fn ($q) => $q->type === QuestionType::Audio) ?? false;
+        return $this->flatQuestions->contains(function ($q): bool {
+            $type = $q->type instanceof \BackedEnum ? $q->type->value : (string) $q->type;
+            return in_array($type, [QuestionType::Audio->value, 'speaking'], true);
+        });
     }
 
-    protected function getHeaderActions(): array
+    public function goToUnit(int $unitIndex, ?int $scrollToQuestionId = null): void
     {
-        return [
-            Action::make('submit')
-                ->label('Submit Assessment')
-                ->color('primary')
-                ->requiresConfirmation()
-                ->modalHeading('Confirm Submission')
-                ->modalDescription('Please review your answered questions before submitting. Once submitted, your answers cannot be changed.')
-                ->modalSubmitActionLabel('Yes, Submit Assessment')
-                ->action(fn () => $this->submitAssessment()),
-        ];
+        if ($unitIndex < 0 || $unitIndex >= $this->pageUnits->count()) {
+            return;
+        }
+
+        $this->currentUnitIndex = $unitIndex;
+        $this->targetQuestionId = $scrollToQuestionId;
+
+        if ($scrollToQuestionId) {
+            $this->dispatch('scroll-to-question', questionId: $scrollToQuestionId);
+        } else {
+            $this->dispatch('scroll-to-top');
+        }
+    }
+
+    /**
+     * Server-enforced play counter for Section Audio & Standalone Question Audio
+     */
+    public function consumeAudioPlay(string $scope, int $targetId): array
+    {
+        $this->completion->refresh();
+
+        if ($scope === 'section') {
+            $section = AssessmentSection::where('assessment_id', $this->record->id)->findOrFail($targetId);
+            $result = $this->completion->incrementSectionPlay($section->id, $section->max_plays);
+        } else {
+            $question = AssessmentQuestion::where('assessment_id', $this->record->id)->findOrFail($targetId);
+            $plays = $this->completion->section_plays ?? [];
+            $key = 'q_' . $question->id;
+            $current = (int) ($plays[$key] ?? 0);
+            $max = $question->max_attempts ? (int) $question->max_attempts : null;
+
+            if ($max !== null && $current >= $max) {
+                $result = ['allowed' => false, 'used' => $current];
+            } else {
+                $plays[$key] = $current + 1;
+                $this->completion->update(['section_plays' => $plays]);
+                $result = ['allowed' => true, 'used' => $plays[$key]];
+            }
+        }
+
+        $this->sectionPlays = $this->completion->fresh()->section_plays ?? [];
+
+        return $result;
+    }
+
+    public function saveTextAnswer(int $questionId, mixed $value): void
+    {
+        $this->answers[$questionId] = $value;
+
+        AssessmentSubmission::updateOrCreate(
+            [
+                'user_id'                => auth()->id(),
+                'assessment_question_id' => $questionId,
+            ],
+            [
+                'answer'       => is_string($value) ? trim($value) : $value,
+                'submitted_at' => now(),
+            ]
+        );
+    }
+
+    public function saveRecordedAudio(int $questionId): void
+    {
+        $question = AssessmentQuestion::where('assessment_id', $this->record->id)->findOrFail($questionId);
+        $blob = $this->audioBlobs[$questionId] ?? null;
+
+        if (! $blob) {
+            return;
+        }
+
+        $submission = AssessmentSubmission::firstOrNew([
+            'user_id'                => auth()->id(),
+            'assessment_question_id' => $questionId,
+        ]);
+
+        $maxAttempts = (int) ($question->max_attempts ?? 3);
+        if ((int) $submission->attempts_used >= $maxAttempts) {
+            return;
+        }
+
+        if ($submission->recording_path && Storage::disk('public')->exists($submission->recording_path)) {
+            Storage::disk('public')->delete($submission->recording_path);
+        }
+
+        $path = $blob->store("assessment-recordings/{$this->record->id}", 'public');
+
+        $submission->recording_path = $path;
+        $submission->attempts_used = (int) $submission->attempts_used + 1;
+        $submission->submitted_at = now();
+        $submission->save();
+
+        $this->attemptsUsed[$questionId] = $submission->attempts_used;
+        $this->recordingUrls[$questionId] = Storage::disk('public')->url($path);
+        unset($this->audioBlobs[$questionId]);
+    }
+
+    public function recordViolation(string $reason): void
+    {
+        $this->completion->increment('tab_switches');
+        $this->violationCount = (int) $this->completion->fresh()->tab_switches;
+
+        if ($this->violationCount >= $this->maxViolations) {
+            $this->submitAssessment(autoSubmitted: true);
+        }
+    }
+
+    public function submitAssessment(bool $autoSubmitted = false): void
+    {
+        // Auto-grade Multiple Choice questions
+        foreach ($this->flatQuestions as $question) {
+            $type = $question->type instanceof \BackedEnum ? $question->type->value : (string) $question->type;
+
+            if ($type === QuestionType::MultipleChoice->value && filled($question->correct_answer)) {
+                $sub = AssessmentSubmission::where('user_id', auth()->id())
+                    ->where('assessment_question_id', $question->id)
+                    ->first();
+
+                if ($sub) {
+                    $isCorrect = strcasecmp(trim((string) $sub->answer), trim((string) $question->correct_answer)) === 0;
+                    $sub->update([
+                        'score' => $isCorrect ? (float) $question->max_score : 0,
+                    ]);
+                }
+            }
+        }
+
+        $totalScore = AssessmentSubmission::where('user_id', auth()->id())
+            ->whereIn('assessment_question_id', $this->flatQuestions->pluck('id'))
+            ->sum('score');
+
+        $this->completion->update([
+            'status'       => 'completed',
+            'completed_at' => now(),
+            'final_score'  => $totalScore,
+        ]);
+
+        session()->forget(['active_assessment_id', 'assessment_id']);
+
+        $this->redirect(AssessmentLobby::getUrl(), navigate: true);
+    }
+
+    public function hasTopbar(): bool
+    {
+        return false;
+    }
+
+    public function hasSidebar(): bool
+    {
+        return false;
     }
 }

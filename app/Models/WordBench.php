@@ -11,10 +11,9 @@ use Illuminate\Support\Facades\Storage;
 #[Guarded('id')]
 class WordBench extends Model
 {
-    protected static function booted(): void
-    {
-        
-    }
+   
+
+    protected $appends = ['playable_audio_url'];
 
     public function getPlayableAudioUrlAttribute(): ?string
     {
@@ -22,6 +21,9 @@ class WordBench extends Model
             return asset('audio/' . $this->audio_path);
         }
 
-        return $this->audio_url;
+        return null;
     }
+
+    
 }
+
