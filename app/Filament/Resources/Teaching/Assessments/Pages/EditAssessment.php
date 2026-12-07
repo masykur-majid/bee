@@ -19,7 +19,7 @@ class EditAssessment extends EditRecord
 {
     protected static string $resource = AssessmentResource::class;
 
-    protected string $view = 'filament.pages.edit-assessment';
+
 
     protected function getHeaderActions(): array
     {
@@ -31,10 +31,7 @@ class EditAssessment extends EditRecord
 
             ViewAction::make(),
 
-            Action::make('manage_item')
-                ->label('+ Tambah Soal')
-                ->color('primary')
-                ->url(fn () => AssessmentResource::getUrl('manage-item', ['record' => $this->record])),
+           
             Action::make('grade_by_question')
                 ->label('Nilai Per-Soal')
                 ->icon('heroicon-o-check-badge')

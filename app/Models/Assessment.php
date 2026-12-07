@@ -50,8 +50,7 @@ class Assessment extends Model
     }
     public function allQuestions(): HasMany
     {
-        return $this->hasMany(AssessmentQuestion::class)
-            ->orderBy('order_num');
+        return $this->hasMany(AssessmentQuestion::class);
     }
 
     public function sections(): HasMany

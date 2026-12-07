@@ -193,92 +193,65 @@
         </div>
 
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-4">
-            {{-- Grouped Question Navigator Sidebar --}}
-            <div class="h-fit border-[1.5px] border-[#183153] bg-white p-4 dark:border-slate-500 dark:bg-[#162032] lg:sticky lg:top-24 lg:col-span-1">
-                <h4 class="mb-3 border-b-[1.5px] border-[#183153] pb-2 text-xs font-extrabold uppercase tracking-wider text-[#183153] dark:border-slate-600 dark:text-[#ffd43b]">
-                    Question Navigator
-                </h4>
+            {{-- Flat Sequential Question Navigator (Di bawah saat layar kecil, di kiri saat layar besar) --}}
+            <div class="order-2 h-fit border-[1.5px] border-[#183153] bg-white p-4 dark:border-slate-500 dark:bg-[#162032] lg:sticky lg:top-24 lg:order-1 lg:col-span-1">
+                <div class="mb-3 flex items-center justify-between border-b-[1.5px] border-[#183153] pb-2 dark:border-slate-600">
+                    <h4 class="text-xs font-extrabold uppercase tracking-wider text-[#183153] dark:text-[#ffd43b]">
+                        Question Navigator
+                    </h4>
+                    <span class="text-[11px] font-extrabold text-slate-600 dark:text-slate-400">
+                        {{ $units->sum(fn ($u) => $u['questions']->count()) }} Qs
+                    </span>
+                </div>
 
-                <div class="space-y-4">
+                <div class="grid grid-cols-5 gap-2 sm:grid-cols-8 lg:grid-cols-4">
                     @foreach ($units as $uIdx => $unit)
                         @php
                             $isCurrentUnit = $uIdx === $this->currentUnitIndex;
                         @endphp
 
-                        @if ($unit['type'] === 'section')
-                            <div class="border-[1.5px] p-3 transition {{ $isCurrentUnit ? 'border-[#183153] border-l-4 bg-amber-50/70 dark:border-[#ffd43b] dark:bg-slate-900' : 'border-slate-400 bg-[#f8fafc] dark:border-slate-700 dark:bg-slate-900/70' }}">
-                                <div class="mb-2.5 flex items-center justify-between gap-1 text-xs font-extrabold text-[#183153] dark:text-[#ffd43b]">
-                                    <span class="truncate">{{ $unit['section']->title }}</span>
-                                    <span class="shrink-0 border border-[#183153] bg-[#ffd43b] px-1.5 py-0.5 text-[10px] font-extrabold text-[#183153]">
-                                        Q{{ $unit['start_num'] }}–{{ $unit['end_num'] }}
-                                    </span>
-                                </div>
-                                <div class="grid grid-cols-5 gap-1.5">
-                                    @foreach ($unit['questions'] as $q)
-                                        @php
-                                            $isAnswered = filled($this->answers[$q->id] ?? null) || filled($this->recordingUrls[$q->id] ?? null);
-                                        @endphp
-                                        <button
-                                            type="button"
-                                            wire:key="nav-sec-q-{{ $q->id }}"
-                                            wire:click="goToUnit({{ $uIdx }}, {{ $q->id }})"
-                                            x-bind:disabled="isRecording || isAnyUploading() || (isListeningPlaying && {{ $isCurrentUnit ? 'false' : 'true' }})"
-                                            class="flex h-8 w-full items-center justify-center border-[1.5px] border-[#183153] text-xs font-extrabold disabled:cursor-not-allowed disabled:opacity-50
-                                                {{ $isCurrentUnit
-                                                    ? ($isAnswered
-                                                        ? 'bg-[#51cf66] text-[#183153]'
-                                                        : 'bg-[#ffd43b] text-[#183153]')
-                                                    : ($isAnswered
-                                                        ? 'bg-emerald-200 text-[#183153] hover:bg-emerald-300 dark:border-emerald-400 dark:bg-emerald-950 dark:text-emerald-200'
-                                                        : 'bg-white text-[#183153] hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200') }}"
-                                        >
-                                            {{ $q->display_number }}
-                                        </button>
-                                    @endforeach
-                                </div>
-                            </div>
-                        @endif
+                        @foreach ($unit['questions'] as $q)
+                            @php
+                                $isAnswered = filled($this->answers[$q->id] ?? null) || filled($this->recordingUrls[$q->id] ?? null);
+                                $clickAction = $unit['type'] === 'section'
+                                    ? "goToUnit({$uIdx}, {$q->id})"
+                                    : "goToUnit({$uIdx})";
+                            @endphp
+                            <button
+                                type="button"
+                                wire:key="nav-q-{{ $q->id }}"
+                                wire:click="{{ $clickAction }}"
+                                x-bind:disabled="isRecording || isAnyUploading() || (isListeningPlaying && {{ $isCurrentUnit ? 'false' : 'true' }})"
+                                class="flex h-9 w-full items-center justify-center border-[1.5px] border-[#183153] text-xs font-extrabold disabled:cursor-not-allowed disabled:opacity-50
+                                    {{ $isCurrentUnit
+                                        ? ($isAnswered
+                                            ? 'bg-[#51cf66] text-[#183153]'
+                                            : 'bg-[#ffd43b] text-[#183153]')
+                                        : ($isAnswered
+                                            ? 'bg-emerald-200 text-[#183153] hover:bg-emerald-300 dark:border-emerald-400 dark:bg-emerald-950 dark:text-emerald-200'
+                                            : 'bg-white text-[#183153] hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200') }}"
+                            >
+                                {{ $q->display_number }}
+                            </button>
+                        @endforeach
                     @endforeach
+                </div>
 
-                    {{-- Standalone Questions Grid --}}
-                    @php
-                        $standaloneUnits = $units->filter(fn ($u) => $u['type'] === 'standalone');
-                    @endphp
-                    @if ($standaloneUnits->isNotEmpty())
-                        <div class="border-[1.5px] border-slate-400 bg-[#f8fafc] p-3 dark:border-slate-700 dark:bg-slate-900/70">
-                            <p class="mb-2.5 text-xs font-extrabold uppercase tracking-wider text-[#183153] dark:text-slate-300">
-                                Standalone Questions
-                            </p>
-                            <div class="grid grid-cols-5 gap-2">
-                                @foreach ($standaloneUnits as $uIdx => $unit)
-                                    @php
-                                        $q = $unit['questions']->first();
-                                        $isCurrentUnit = $uIdx === $this->currentUnitIndex;
-                                        $isAnswered = filled($this->answers[$q->id] ?? null) || filled($this->recordingUrls[$q->id] ?? null);
-                                    @endphp
-                                    <button
-                                        type="button"
-                                        wire:key="nav-q-{{ $q->id }}"
-                                        wire:click="goToUnit({{ $uIdx }})"
-                                        x-bind:disabled="isRecording || isAnyUploading() || (isListeningPlaying && {{ $isCurrentUnit ? 'false' : 'true' }})"
-                                        class="flex h-9 w-full items-center justify-center border-[1.5px] border-[#183153] text-xs font-extrabold disabled:cursor-not-allowed disabled:opacity-50
-                                            {{ $isCurrentUnit
-                                                ? 'bg-[#ffd43b] text-[#183153]'
-                                                : ($isAnswered
-                                                    ? 'bg-[#51cf66] text-[#183153]'
-                                                    : 'bg-white text-[#183153] hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200') }}"
-                                    >
-                                        {{ $q->display_number }}
-                                    </button>
-                                @endforeach
-                            </div>
-                        </div>
-                    @endif
+                <div class="mt-4 flex flex-wrap items-center gap-3 border-t-[1.5px] border-slate-200 pt-3 text-[11px] font-bold text-[#183153] dark:border-slate-700 dark:text-slate-300">
+                    <span class="inline-flex items-center gap-1.5">
+                        <span class="h-3 w-3 border border-[#183153] bg-[#ffd43b]"></span> Active
+                    </span>
+                    <span class="inline-flex items-center gap-1.5">
+                        <span class="h-3 w-3 border border-[#183153] bg-emerald-200 dark:border-emerald-400 dark:bg-emerald-950"></span> Answered
+                    </span>
+                    <span class="inline-flex items-center gap-1.5">
+                        <span class="h-3 w-3 border border-[#183153] bg-white dark:border-slate-600 dark:bg-slate-800"></span> Unanswered
+                    </span>
                 </div>
             </div>
 
-            {{-- Active Page Unit Area --}}
-            <div class="space-y-6 lg:col-span-3">
+            {{-- Active Page Unit Area (Di atas saat layar kecil, di kanan saat layar besar) --}}
+            <div class="order-1 space-y-6 lg:order-2 lg:col-span-3">
                 @if ($activeUnit)
                     {{-- SHARED SECTION HEADER & NON-PAUSABLE LISTENING AUDIO PLAYER --}}
                     @if ($activeUnit['type'] === 'section')

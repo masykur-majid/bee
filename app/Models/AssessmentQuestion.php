@@ -12,19 +12,6 @@ use Illuminate\Support\Facades\Storage;
 #[Guarded('id')]
 class AssessmentQuestion extends Model
 {
-
-    protected static function booted(): void
-    {
-        static::creating(function (AssessmentQuestion $question): void {
-            if (blank($question->assessment_id) && filled($question->assessment_section_id)) {
-                $question->assessment_id = AssessmentSection::whereKey($question->assessment_section_id)
-                    ->value('assessment_id');
-            }
-        });
-    }
-    // protected $hidden = [
-    //     'correct_answer',
-    // ];
     
     protected function casts(): array
     {
@@ -33,6 +20,22 @@ class AssessmentQuestion extends Model
             'options' => 'array',
             'max_score' => 'float',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::deleted(function (AssessmentQuestion $question): void {
+            if (! $question->assessment_section_id) {
+                return;
+            }
+
+            $section = AssessmentSection::find($question->assessment_section_id);
+
+            // Hapus section hanya jika itu section implicit (title === null) dan sudah tidak punya soal lagi
+            if ($section && is_null($section->title) && $section->questions()->doesntExist()) {
+                $section->delete();
+            }
+        });
     }
 
     public function assessment(): BelongsTo
@@ -44,7 +47,6 @@ class AssessmentQuestion extends Model
     {
         return $this->belongsTo(AssessmentSection::class, 'assessment_section_id');
     }
-
 
     public function getAudioUrlAttribute(): ?string
     {
