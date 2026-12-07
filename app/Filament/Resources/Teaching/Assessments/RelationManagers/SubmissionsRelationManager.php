@@ -54,12 +54,13 @@ class SubmissionsRelationManager extends RelationManager
                             return 'Soal';
                         }
 
+                        $sectionLabel = $q->section ? "[{$q->section->title}] " : '[Standalone] ';
                         $type = $q->type instanceof \BackedEnum
                             ? strtoupper($q->type->value)
                             : strtoupper((string) $q->type);
-                        $plainPrompt = str(strip_tags((string) $q->prompt))->limit(65);
+                        $plainPrompt = str(strip_tags((string) $q->prompt))->limit(60);
 
-                        return "Soal #{$q->order_num} [{$type} • Maks {$q->max_score} Pts] — {$plainPrompt}";
+                        return "{$sectionLabel}Soal #{$q->order_num} ({$type} • {$q->max_score} Pts) — {$plainPrompt}";
                     })
                     ->collapsible(),
 
