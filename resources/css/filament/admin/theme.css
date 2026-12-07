@@ -610,3 +610,12 @@
     border-radius: var(--asmt-radius);
     padding: 1.5rem;
 }
+
+
+.hide-grouping-controls .fi-ta-header-toolbar > .fi-ta-actions:has(select) {
+    display: none !important;
+}
+
+.hide-grouping-controls .fi-ta-header-toolbar > div:last-child {
+    margin-left: auto;
+}

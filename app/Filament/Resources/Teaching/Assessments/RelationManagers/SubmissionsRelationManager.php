@@ -14,6 +14,7 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Section;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\TextInputColumn;
+use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Grouping\Group;
@@ -29,6 +30,11 @@ class SubmissionsRelationManager extends RelationManager
 
     protected static ?string $title = 'Penilaian Jawaban Siswa';
 
+
+    public ?string $tableGrouping = 'user.id';
+
+    
+
     public function isReadOnly(): bool
     {
         return false;
@@ -43,8 +49,9 @@ class SubmissionsRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table
+            ->searchable(false)
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['user', 'question.section']))
-            ->defaultGroup('question.id')
+            
             ->groups([
                 Group::make('question.id')
                     ->label('Nomor Soal (Per-Soal)')
@@ -54,7 +61,7 @@ class SubmissionsRelationManager extends RelationManager
                             return 'Soal';
                         }
 
-                        $sectionLabel = $q->section ? "[{$q->section->title}] " : '[Standalone] ';
+                        $sectionLabel = $q->section ? "[{$q->section->title}] " : '';
                         $type = $q->type instanceof \BackedEnum
                             ? strtoupper($q->type->value)
                             : strtoupper((string) $q->type);
@@ -77,6 +84,9 @@ class SubmissionsRelationManager extends RelationManager
                     })
                     ->collapsible(),
             ])
+            ->groupingSettingsHidden()
+            ->defaultGroup('user.name')
+
             ->columns([
                 TextColumn::make('user.name')
                     ->label('Nama Siswa')
@@ -141,19 +151,42 @@ class SubmissionsRelationManager extends RelationManager
                     ->formatStateUsing(fn ($state): string => '/ ' . number_format((float) $state, 0) . ' Pts')
                     ->color('gray'),
             ])
+            ->filtersLayout(FiltersLayout::AboveContent)
+            ->filtersFormColumns(4) // 4 kolom sejajar dalam 1 baris!
             ->filters([
-                TernaryFilter::make('ungraded')
-                    ->label('Status Penilaian')
-                    ->placeholder('Semua Jawaban')
-                    ->trueLabel('Sudah Dinilai')
-                    ->falseLabel('Belum Dinilai')
-                    ->queries(
-                        true: fn (Builder $query): Builder => $query->whereNotNull('score'),
-                        false: fn (Builder $query): Builder => $query->whereNull('score'),
+                // 1. Dropdown Group By menyatu dengan filter
+                SelectFilter::make('grouping_mode')
+                    ->label('Kelompokkan')
+                    ->options([
+                        'question.id' => 'Per Nomor Soal',
+                        'user.name' => 'Per Nama Siswa',
+                    ])
+                    ->default('user.name')
+                    ->selectablePlaceholder(false)
+                    ->query(function (Builder $query, array $data): Builder {
+                        $this->tableGrouping = $data['value'] ?? 'question.id';
+
+                        return $query;
+                    }),
+
+                // 2. Pilih Siswa
+                SelectFilter::make('user_id')
+                    ->label('Pilih Siswa')
+                    ->placeholder('Semua Siswa')
+                    ->searchable()
+                    ->preload()
+                    ->options(fn (): array => AssessmentCompletion::with('user')
+                        ->where('assessment_id', $this->getOwnerRecord()->id)
+                        ->get()
+                        ->pluck('user.name', 'user_id')
+                        ->filter()
+                        ->all()
                     ),
 
+                // 3. Pilih Nomor Soal
                 SelectFilter::make('assessment_question_id')
-                    ->label('Filter Nomor Soal')
+                    ->label('Pilih Nomor Soal')
+                    ->placeholder('Semua Nomor Soal')
                     ->options(fn (): array => $this->getOwnerRecord()
                         ->questions()
                         ->orderBy('order_num')
@@ -164,15 +197,15 @@ class SubmissionsRelationManager extends RelationManager
                         ->all()
                     ),
 
-                SelectFilter::make('user_id')
-                    ->label('Filter Siswa')
-                    ->searchable()
-                    ->options(fn (): array => AssessmentCompletion::with('user')
-                        ->where('assessment_id', $this->getOwnerRecord()->id)
-                        ->get()
-                        ->pluck('user.name', 'user_id')
-                        ->filter()
-                        ->all()
+                // 4. Status Penilaian
+                TernaryFilter::make('ungraded')
+                    ->label('Status Penilaian')
+                    ->placeholder('Semua Jawaban')
+                    ->trueLabel('Sudah Dinilai')
+                    ->falseLabel('Belum Dinilai')
+                    ->queries(
+                        true: fn (Builder $query): Builder => $query->whereNotNull('score'),
+                        false: fn (Builder $query): Builder => $query->whereNull('score'),
                     ),
             ])
             ->recordActions([
