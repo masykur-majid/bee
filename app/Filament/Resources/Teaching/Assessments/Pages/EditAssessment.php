@@ -35,7 +35,11 @@ class EditAssessment extends EditRecord
                 ->label('+ Tambah Soal')
                 ->color('primary')
                 ->url(fn () => AssessmentResource::getUrl('manage-item', ['record' => $this->record])),
-
+            Action::make('grade_by_question')
+                ->label('Nilai Per-Soal')
+                ->icon('heroicon-o-check-badge')
+                ->color('primary')
+                ->url(fn ($record): string => GradeByQuestion::getUrl(['record' => $record])),
             DeleteAction::make(),
         ];
     }

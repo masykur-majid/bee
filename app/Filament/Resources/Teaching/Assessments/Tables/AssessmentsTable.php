@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Teaching\Assessments\Tables;
 
 use App\Enums\AssessmentStatus;
 use App\Filament\Resources\Teaching\Assessments\AssessmentResource;
+use App\Filament\Resources\Teaching\Assessments\Pages\GradeByStudent;
 use App\Models\Assessment;
 use App\Models\AssessmentCompletion;
 use Filament\Actions\Action;
@@ -99,6 +100,11 @@ class AssessmentsTable
                 ViewAction::make()
                     ->label('View Student Progress')
                     ->visible(fn (): bool => Auth::user()?->hasRole(['admin', 'super_admin']) ?? false),
+                Action::make('grade_by_student')
+                    ->label('Nilai Per-Siswa')
+                    ->icon('heroicon-o-user-group')
+                    ->color('success')
+                    ->url(fn ($record): string => GradeByStudent::getUrl(['record' => $record])),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

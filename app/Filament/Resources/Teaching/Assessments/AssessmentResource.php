@@ -4,6 +4,8 @@ namespace App\Filament\Resources\Teaching\Assessments;
 
 use App\Filament\Resources\Teaching\Assessments\Pages\CreateAssessment;
 use App\Filament\Resources\Teaching\Assessments\Pages\EditAssessment;
+use App\Filament\Resources\Teaching\Assessments\Pages\GradeByQuestion;
+use App\Filament\Resources\Teaching\Assessments\Pages\GradeByStudent;
 use App\Filament\Resources\Teaching\Assessments\Pages\GradeStudentSubmission;
 use App\Filament\Resources\Teaching\Assessments\Pages\ListAssessments;
 use App\Filament\Resources\Teaching\Assessments\Pages\ManageAssessmentItem;
@@ -83,7 +85,8 @@ class AssessmentResource extends Resource
             'edit' => EditAssessment::route('/{record}/edit'),
             'grade' => GradeStudentSubmission::route('/{record}/grade/{student}'),
             'manage-item'       => ManageAssessmentItem::route('/{record}/items/manage'),
-            // 'grade-by-question' => GradeByQuestion::route('/{record}/grade'),
+            'grade-by-question' => GradeByQuestion::route('/{record}/grade'),
+            'grade-by-student'  => GradeByStudent::route('/{record}/grade-students'),
             
         ];
     }
