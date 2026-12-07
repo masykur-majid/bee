@@ -1,0 +1,611 @@
+==========================================================================
+   1. DESIGN TOKENS — SHARP MINIMALISM (FILAMENT V5)
+   Ubah nilai variabel di bawah ini saja untuk mengganti tema seluruh aplikasi!
+   ========================================================================== */
+:root {
+    /* Palet Warna Utama */
+    --asmt-navy: #183153;
+    --asmt-yellow: #ffd43b;
+    --asmt-yellow-hover: #ffe066;
+    --asmt-green: #51cf66;
+    --asmt-green-hover: #69db7c;
+    --asmt-danger: #ff6b6b;
+    --asmt-danger-hover: #ff8787;
+
+    /* Permukaan & Teks (Light Mode) */
+    --asmt-canvas: #f3f4f6;
+    --asmt-surface: #ffffff;
+    --asmt-surface-subtle: #f8fafc;
+    --asmt-text: #183153;
+    --asmt-text-muted: #475569;
+
+    /* Garis Tegas & Geometri Sudut 90° */
+    --asmt-border-color: #183153;
+    --asmt-border-subtle: #94a3b8;
+    --asmt-border-strong: #183153;
+    --asmt-border-width: 1.5px;
+    --asmt-accent-width: 5px;
+    --asmt-radius: 5px;
+    --asmt-shadow: none;
+}
+
+.dark {
+    /* Permukaan & Teks (Dark Mode) */
+    --asmt-canvas: #0f172a;
+    --asmt-surface: #162032;
+    --asmt-surface-subtle: #1e293b;
+    --asmt-text: #f1f5f9;
+    --asmt-text-muted: #94a3b8;
+    --asmt-border-color: #64748b;
+    --asmt-border-subtle: #334155;
+    --asmt-border-strong: #ffd43b;
+}
+
+/* ==========================================================================
+   2. GLOBAL BODY & OVERRIDE SUDUT / GARIS KOMPONEN FILAMENT V5
+   ========================================================================== */
+.fi-body {
+    background-color: var(--asmt-canvas) !important;
+    color: var(--asmt-text);
+}
+
+/* Paksa sudut tegas (0px) & tanpa bayangan di seluruh komponen Filament */
+.fi-section,
+.fi-card,
+.fi-wi-stats-overview-stat,
+.fi-ta-ctn,
+.fi-input-wrp,
+.fi-select-input,
+.fi-btn,
+.fi-badge,
+.fi-modal-window,
+.fi-dropdown-panel,
+.fi-tabs,
+.fi-tabs-item,
+.fi-fo-toggle-buttons-btn,
+.fi-pagination-item-button,
+.fi-no-notification,
+.fi-checkbox-input {
+    border-radius: var(--asmt-radius) !important;
+    box-shadow: var(--asmt-shadow) !important;
+}
+
+/* Garis batas tegas pada kartu, tabel container, dan input Filament */
+.fi-section,
+.fi-ta-ctn,
+.fi-wi-stats-overview-stat,
+.fi-input-wrp,
+.fi-btn-outlined {
+    background-color: var(--asmt-surface) !important;
+    border: var(--asmt-border-width) solid var(--asmt-border-color) !important;
+    ring-width: 0 !important;
+}
+
+.fi-input-wrp:focus-within {
+    border-color: var(--asmt-border-strong) !important;
+}
+
+/* Tombol Primary Filament memakai Kuning #ffd43b & Teks Navy */
+.fi-btn.fi-color-primary {
+    background-color: var(--asmt-yellow) !important;
+    color: var(--asmt-navy) !important;
+    border: var(--asmt-border-width) solid var(--asmt-navy) !important;
+}
+
+.fi-btn.fi-color-primary:hover {
+    background-color: var(--asmt-yellow-hover) !important;
+}
+
+/* ==========================================================================
+   SEMUA TOMBOL NETRAL / BULK ACTIONS / CANCEL BAWAAN FILAMENT V5
+   ========================================================================== */
+.fi-btn:not(.fi-color-primary):not(.fi-color-danger):not(.fi-color-success):not(.fi-color-warning):not(.fi-color-info),
+.fi-ta-bulk-actions-ctn .fi-btn,
+.fi-ac-btn-action {
+    background-color: var(--asmt-surface) !important;
+    color: var(--asmt-text) !important;
+    border: var(--asmt-border-width) solid var(--asmt-border-color) !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+.fi-btn:not(.fi-color-primary):not(.fi-color-danger):not(.fi-color-success):not(.fi-color-warning):not(.fi-color-info):hover,
+.fi-ta-bulk-actions-ctn .fi-btn:hover,
+.fi-ac-btn-action:hover {
+    background-color: var(--asmt-surface-subtle) !important;
+    border-color: var(--asmt-border-strong) !important;
+}
+
+/* Pastikan tombol berwarna juga tetap ber-border tegas */
+.fi-btn.fi-color-primary,
+.fi-btn.fi-color-danger,
+.fi-btn.fi-color-success,
+.fi-btn.fi-color-warning,
+.fi-btn.fi-color-info {
+    border: var(--asmt-border-width) solid var(--asmt-border-color) !important;
+}
+
+/* ==========================================================================
+   TOGGLE BUTTONS (PILIHAN AKTIF VS TIDAK AKTIF — FILAMENT V5 DOM)
+   ========================================================================== */
+/* Kondisi default (TIDAK aktif) */
+.fi-fo-toggle-buttons .fi-btn,
+.fi-fo-toggle-buttons-btn {
+    background-color: var(--asmt-surface) !important;
+    color: var(--asmt-text) !important;
+    border: var(--asmt-border-width) solid var(--asmt-border-color) !important;
+    opacity: 0.72;
+    transition: all 0.15s ease !important;
+}
+
+.fi-fo-toggle-buttons .fi-btn:hover,
+.fi-fo-toggle-buttons-btn:hover {
+    background-color: var(--asmt-surface-subtle) !important;
+    opacity: 1;
+}
+
+/* Kondisi AKTIF (input:checked + label / button di Filament v5) */
+.fi-fo-toggle-buttons input:checked + .fi-btn,
+.fi-fo-toggle-buttons input:checked + label,
+.fi-fo-toggle-buttons input:checked ~ .fi-btn,
+.fi-fo-toggle-buttons .fi-btn[aria-checked="true"],
+.fi-fo-toggle-buttons-btn[aria-checked="true"] {
+    background-color: var(--asmt-yellow) !important;
+    color: var(--asmt-navy) !important;
+    border: var(--asmt-border-width) solid var(--asmt-navy) !important;
+    font-weight: 700 !important;
+    opacity: 1 !important;
+}
+
+.fi-fo-toggle-buttons input:checked + .fi-btn svg,
+.fi-fo-toggle-buttons input:checked + label svg,
+.fi-fo-toggle-buttons input:checked ~ .fi-btn svg {
+    color: var(--asmt-navy) !important;
+}
+
+/* ==========================================================================
+   FILE UPLOAD / FILEPOND (.fi-fo-file-upload & .filepond--*)
+   ========================================================================== */
+.fi-fo-file-upload,
+.filepond--root,
+.filepond--panel-root,
+.filepond--drop-label,
+.filepond--item-panel {
+    border-radius: var(--asmt-radius) !important;
+    box-shadow: none !important;
+}
+
+/* Kotak area dropzone utama (garis putus-putus Navy tegas + latar subtle) */
+.filepond--panel-root {
+    background-color: var(--asmt-surface-subtle) !important;
+    border: var(--asmt-border-width) dashed var(--asmt-border-color) !important;
+}
+
+.filepond--root:hover .filepond--panel-root {
+    background-color: rgba(255, 212, 59, 0.1) !important;
+    border-style: solid !important;
+    border-color: var(--asmt-border-strong) !important;
+}
+
+/* Teks "Drag & Drop your files or Browse" */
+.filepond--drop-label,
+.filepond--drop-label label {
+    color: var(--asmt-text) !important;
+    font-weight: 500 !important;
+}
+
+/* Link "Browse" dengan aksen Navy tegas & garis bawah kuning */
+.filepond--label-action {
+    color: var(--asmt-navy) !important;
+    font-weight: 700 !important;
+    text-decoration: underline !important;
+    text-decoration-color: var(--asmt-yellow) !important;
+    text-decoration-thickness: 2.5px !important;
+    text-underline-offset: 3px !important;
+}
+
+/* Kartu file setelah file berhasil dipilih/di-upload */
+.filepond--item-panel {
+    background-color: var(--asmt-navy) !important;
+    border: var(--asmt-border-width) solid var(--asmt-navy) !important;
+}
+
+/* ==========================================================================
+   3. SIDEBAR NAVIGATION — KONTRAS TINGGI, SUDUT TEGAS, & HOVER RAPI
+   ========================================================================== */
+.fi-sidebar {
+    background-color: var(--asmt-navy) !important;
+    border-right: var(--asmt-border-width) solid var(--asmt-navy) !important;
+}
+
+/* Judul Grup Menu (Master Data, BEE THE WORD, Teaching, dll.) */
+.fi-sidebar-group-label,
+.fi-sidebar-group-button,
+.fi-sidebar-group-collapse-button {
+    color: rgba(255, 255, 255, 0.65) !important;
+}
+
+/* Reset Sudut & Latar Default Tombol/Link Sidebar */
+.fi-sidebar-item-button,
+.fi-sidebar-item-btn,
+.fi-sidebar-item a {
+    border-radius: var(--asmt-radius) !important;
+    background-color: transparent !important;
+    transition: background-color 0.15s ease, color 0.15s ease !important;
+}
+
+/* Teks & Ikon Item Menu Normal */
+.fi-sidebar-item-label {
+    color: #e2e8f0 !important;
+    font-weight: 500 !important;
+}
+
+.fi-sidebar-item-icon {
+    color: #94a3b8 !important;
+}
+
+/* Kondisi Hover & Focus pada Item Menu */
+.fi-sidebar-item-button:hover,
+.fi-sidebar-item-button:focus-visible,
+.fi-sidebar-item-btn:hover,
+.fi-sidebar-item a:hover {
+    background-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+.fi-sidebar-item-button:hover .fi-sidebar-item-label,
+.fi-sidebar-item-button:hover .fi-sidebar-item-icon,
+.fi-sidebar-item-btn:hover .fi-sidebar-item-label,
+.fi-sidebar-item-btn:hover .fi-sidebar-item-icon,
+.fi-sidebar-item a:hover .fi-sidebar-item-label,
+.fi-sidebar-item a:hover .fi-sidebar-item-icon {
+    color: #ffffff !important;
+}
+
+/* Item Menu Aktif (Kuning #ffd43b + Teks Navy #183153 + Sudut Tegas) */
+.fi-sidebar-item-active .fi-sidebar-item-button,
+.fi-sidebar-item-active .fi-sidebar-item-btn,
+.fi-sidebar-item-active a,
+.fi-sidebar-item.fi-active .fi-sidebar-item-button,
+.fi-sidebar-item.fi-active .fi-sidebar-item-btn,
+.fi-sidebar-item.fi-active a,
+.fi-sidebar-item[aria-current="page"] .fi-sidebar-item-button {
+    background-color: var(--asmt-yellow) !important;
+}
+
+.fi-sidebar-item-active .fi-sidebar-item-label,
+.fi-sidebar-item-active .fi-sidebar-item-icon,
+.fi-sidebar-item.fi-active .fi-sidebar-item-label,
+.fi-sidebar-item.fi-active .fi-sidebar-item-icon,
+.fi-sidebar-item-active a:hover .fi-sidebar-item-label,
+.fi-sidebar-item-active a:hover .fi-sidebar-item-icon,
+.fi-sidebar-item.fi-active a:hover .fi-sidebar-item-label,
+.fi-sidebar-item.fi-active a:hover .fi-sidebar-item-icon {
+    color: var(--asmt-navy) !important;
+    font-weight: 700 !important;
+}
+
+/* Garis vertikal sub-menu di dalam grup */
+.fi-sidebar-item-grouped-border-part,
+.fi-sidebar-item-grouped-border-part-not-first,
+.fi-sidebar-item-grouped-border-part-not-last {
+    background-color: rgba(255, 255, 255, 0.25) !important;
+}
+
+/* ==========================================================================
+   4. TABEL BAWAAN FILAMENT (.fi-ta) — HEADER NAVY PENUH, CHECKBOX & BARIS
+   ========================================================================== */
+.fi-ta-table thead tr,
+.fi-ta-table thead th,
+.fi-ta-header-cell,
+.fi-ta-selection-cell {
+    background-color: var(--asmt-navy) !important;
+    color: #ffffff !important;
+    border-color: rgba(255, 255, 255, 0.15) !important;
+}
+
+.fi-ta-header-cell-label,
+.fi-ta-header-cell-sort-icon {
+    color: #ffffff !important;
+}
+
+/* Kembalikan latar sel checkbox pada bagian body tabel agar tidak ikut navy */
+.fi-ta-table tbody .fi-ta-selection-cell {
+    background-color: transparent !important;
+}
+
+/* Kotak Checkbox Siku 90° */
+.fi-checkbox-input {
+    border: var(--asmt-border-width) solid var(--asmt-border-color) !important;
+}
+
+.fi-ta-table thead .fi-checkbox-input {
+    border-color: #ffffff !important;
+    background-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+/* Garis pembatas toolbar, baris, hover, dan footer tabel */
+.fi-ta-header-toolbar {
+    border-bottom: var(--asmt-border-width) solid var(--asmt-border-color) !important;
+}
+
+.fi-ta-table tbody tr {
+    border-bottom: 1px solid var(--asmt-border-subtle) !important;
+    transition: background-color 0.12s ease;
+}
+
+.fi-ta-table tbody tr:last-child {
+    border-bottom: none !important;
+}
+
+.fi-ta-table tbody tr:hover {
+    background-color: rgba(255, 212, 59, 0.12) !important;
+}
+
+.fi-ta-footer {
+    border-top: var(--asmt-border-width) solid var(--asmt-border-color) !important;
+}
+
+/* Badge & Aksi di dalam tabel bersudut 90° */
+.fi-ta-table .fi-badge,
+.fi-ta-actions .fi-btn,
+.fi-ta-actions .fi-link {
+    border-radius: var(--asmt-radius) !important;
+}
+
+/* ==========================================================================
+   5. KOMPONEN KUSTOM HALAMAN ASSESSMENT & GRADING (.asmt-*)
+   ========================================================================== */
+.asmt-card {
+    background-color: var(--asmt-surface);
+    border: var(--asmt-border-width) solid var(--asmt-border-color);
+    border-radius: var(--asmt-radius);
+    padding: 1.25rem;
+}
+
+.asmt-card-accent {
+    background-color: var(--asmt-surface);
+    border: var(--asmt-border-width) solid var(--asmt-border-color);
+    border-left: var(--asmt-accent-width) solid var(--asmt-border-strong);
+    border-radius: var(--asmt-radius);
+    padding: 1.25rem;
+}
+
+.asmt-sticky-bar {
+    position: sticky;
+    top: 4rem;
+    z-index: 20;
+    background-color: var(--asmt-surface);
+    border: var(--asmt-border-width) solid var(--asmt-border-color);
+    border-top: 3px solid var(--asmt-border-strong);
+    border-radius: var(--asmt-radius);
+    padding: 1rem 1.25rem;
+}
+
+.asmt-rubric-box {
+    background-color: rgba(255, 212, 59, 0.16);
+    border: var(--asmt-border-width) solid var(--asmt-border-color);
+    border-left: var(--asmt-accent-width) solid var(--asmt-yellow);
+    border-radius: var(--asmt-radius);
+    padding: 0.875rem 1rem;
+}
+
+.asmt-empty-box {
+    background-color: var(--asmt-surface-subtle);
+    border: var(--asmt-border-width) dashed var(--asmt-border-color);
+    border-radius: var(--asmt-radius);
+    padding: 2.25rem 1.5rem;
+    text-align: center;
+}
+
+/* Tombol Kustom */
+.asmt-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    border-radius: var(--asmt-radius);
+    border: var(--asmt-border-width) solid transparent;
+    padding: 0.45rem 0.95rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.asmt-btn-sm {
+    padding: 0.25rem 0.6rem;
+    font-size: 0.6875rem;
+}
+
+.asmt-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.asmt-btn-primary {
+    background-color: var(--asmt-yellow);
+    color: var(--asmt-navy);
+    border-color: var(--asmt-navy);
+}
+.asmt-btn-primary:hover:not(:disabled) {
+    background-color: var(--asmt-yellow-hover);
+}
+
+.asmt-btn-success {
+    background-color: var(--asmt-green);
+    color: var(--asmt-navy);
+    border-color: var(--asmt-navy);
+}
+.asmt-btn-success:hover:not(:disabled) {
+    background-color: var(--asmt-green-hover);
+}
+
+.asmt-btn-danger {
+    background-color: var(--asmt-danger);
+    color: var(--asmt-navy);
+    border-color: var(--asmt-navy);
+}
+.asmt-btn-danger:hover:not(:disabled) {
+    background-color: var(--asmt-danger-hover);
+}
+
+.asmt-btn-outline {
+    background-color: var(--asmt-surface);
+    color: var(--asmt-text);
+    border-color: var(--asmt-border-color);
+}
+.asmt-btn-outline:hover:not(:disabled) {
+    border-color: var(--asmt-border-strong);
+    background-color: var(--asmt-surface-subtle);
+}
+
+/* Badge & Stepper Pills Kustom */
+.asmt-badge {
+    display: inline-flex;
+    align-items: center;
+    border-radius: var(--asmt-radius);
+    padding: 0.15rem 0.55rem;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.asmt-badge-section {
+    background-color: var(--asmt-yellow);
+    color: var(--asmt-navy);
+}
+
+.asmt-badge-standalone {
+    background-color: var(--asmt-surface-subtle);
+    color: var(--asmt-text);
+    border: 1px solid var(--asmt-border-color);
+}
+
+.asmt-badge-navy {
+    background-color: var(--asmt-navy);
+    color: var(--asmt-yellow);
+}
+
+.asmt-badge-done {
+    background-color: var(--asmt-green);
+    color: var(--asmt-navy);
+}
+
+.asmt-badge-pending {
+    background-color: rgba(255, 212, 59, 0.25);
+    color: var(--asmt-text);
+    border: 1px solid var(--asmt-border-color);
+}
+
+.asmt-stepper-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    border-radius: var(--asmt-radius);
+    border: var(--asmt-border-width) solid var(--asmt-border-color);
+    background-color: var(--asmt-surface-subtle);
+    color: var(--asmt-text);
+    padding: 0.4rem 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.asmt-stepper-pill.is-active {
+    background-color: var(--asmt-yellow);
+    color: var(--asmt-navy);
+    border-color: var(--asmt-navy);
+}
+
+.asmt-stepper-pill.is-done:not(.is-active) {
+    background-color: var(--asmt-green);
+    color: var(--asmt-navy);
+    border-color: var(--asmt-navy);
+}
+
+/* Tabel Kustom (EditAssessment) */
+.asmt-table-wrap {
+    overflow-x: auto;
+    border: var(--asmt-border-width) solid var(--asmt-border-color);
+    border-radius: var(--asmt-radius);
+    background-color: var(--asmt-surface);
+}
+
+.asmt-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 0.875rem;
+}
+
+.asmt-table thead {
+    background-color: var(--asmt-navy);
+    color: #ffffff;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.asmt-table th,
+.asmt-table td {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--asmt-border-subtle);
+}
+
+.asmt-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.asmt-table tbody tr:hover {
+    background-color: rgba(255, 212, 59, 0.12);
+}
+
+/* Input & Modal Kustom */
+.asmt-input {
+    width: 100%;
+    border-radius: var(--asmt-radius);
+    border: var(--asmt-border-width) solid var(--asmt-border-color);
+    background-color: var(--asmt-surface-subtle);
+    color: var(--asmt-text);
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.asmt-input:focus {
+    outline: none;
+    border-color: var(--asmt-border-strong);
+    background-color: var(--asmt-surface);
+}
+
+.asmt-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(15, 23, 42, 0.75);
+    padding: 1rem;
+}
+
+.asmt-modal-panel {
+    max-height: 90vh;
+    width: 100%;
+    max-width: 42rem;
+    overflow-y: auto;
+    background-color: var(--asmt-surface);
+    border: var(--asmt-border-width) solid var(--asmt-border-strong);
+    border-top: 4px solid var(--asmt-yellow);
+    border-radius: var(--asmt-radius);
+    padding: 1.5rem;
+}
+
+
+.fi-ta-table tbody > tr.fi-ta-group-header:first-child {
+    display: none;

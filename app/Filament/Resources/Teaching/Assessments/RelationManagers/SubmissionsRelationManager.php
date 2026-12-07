@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Teaching\Assessments\RelationManagers;
 
+use App\Filament\Resources\Teaching\Assessments\Pages\EditAssessment;
 use App\Filament\Resources\Teaching\Assessments\Pages\ViewAssessment;
 use App\Models\AssessmentCompletion;
 use App\Models\AssessmentSubmission;
@@ -28,7 +29,7 @@ class SubmissionsRelationManager extends RelationManager
 {
     protected static string $relationship = 'submissions';
 
-    protected static ?string $title = 'Penilaian Jawaban Siswa';
+    protected static ?string $title = 'Student\'s Submissions';
 
 
     public ?string $tableGrouping = 'user.id';

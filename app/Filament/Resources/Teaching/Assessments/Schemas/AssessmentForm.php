@@ -79,15 +79,23 @@ class AssessmentForm
                             ->required()
                             ->columnSpan(3),
 
-                            Toggle::make('is_active')
-                            ->label('Activate the Assessment')
-                            ->required()
-                            ->onIcon(Heroicon::Check)
-                            ->offIcon(Heroicon::XMark)
-                            ->onColor('success')
-                            ->offColor('danger')
-                            ->inline(false)
-                            ->columnSpan(1),
+                        ToggleButtons::make('is_active')
+                            ->label('Assessment Status')
+                            ->boolean(
+                                trueLabel: 'Open ',
+                                falseLabel: 'Close',
+                            )
+                            ->icons([
+                                true => 'heroicon-o-check-circle',
+                                false => 'heroicon-o-x-circle',
+                            ])
+                            ->colors([
+                                true => 'success',
+                                false => 'danger',
+                            ])
+                            ->inline()
+                            ->default(false)
+                            ->grouped()
 
                         
                     ]),         

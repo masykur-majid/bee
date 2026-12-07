@@ -2,36 +2,45 @@
 
 namespace App\Filament\Resources\Teaching\Assessments\Schemas;
 
+use Filament\Actions\Action;
+use Filament\Forms\Components\Toggle;
+use Filament\Forms\Components\ToggleButtons;
 use Filament\Infolists\Components\IconEntry;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\ToggleColumn;
 
 class AssessmentInfolist
 {
     public static function configure(Schema $schema): Schema
     {
         return $schema
+            ->columns(1)
             ->components([
-                TextEntry::make('title'),
-                TextEntry::make('description')
-                    ->placeholder('-')
-                    ->columnSpanFull(),
-                IconEntry::make('is_active')
-                    ->boolean(),
-                TextEntry::make('created_at')
-                    ->dateTime()
-                    ->placeholder('-'),
-                TextEntry::make('updated_at')
-                    ->dateTime()
-                    ->placeholder('-'),
-                TextEntry::make('starts_at')
-                    ->dateTime()
-                    ->placeholder('-'),
-                TextEntry::make('ends_at')
-                    ->dateTime()
-                    ->placeholder('-'),
-                TextEntry::make('duration_minutes')
-                    ->numeric(),
+                Section::make(fn($record) => $record?->title)
+                    ->columns(4)
+                    ->schema([
+                        TextEntry::make('duration_minutes')
+                            ->label('duration')
+                            ->numeric(),
+                        TextEntry::make('starts_at')
+                            ->label('Available From')
+                            ->dateTime()
+                            ->placeholder('-'),
+                        TextEntry::make('ends_at')
+                            ->label('Available Until')
+                            ->dateTime()
+                            ->placeholder('-'),
+                        
+                        TextEntry::make('is_active')
+                            ->label('Assessment Status')
+                            ->badge()
+                            ->formatStateUsing(fn($state) => $state ? 'Open' : 'Close')
+                            ->color(fn($state) => $state ? 'success' : 'danger')
+                            ->icon(fn($state) => $state ? Heroicon::Check : Heroicon::XMark)
+                    ]),
             ]);
     }
 }

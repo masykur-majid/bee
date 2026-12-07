@@ -42,6 +42,110 @@
             outline: none !important;
             background-color: #fffbeb !important;
         }
+
+        /* =====================================================================
+           RICH TEXT CONTENT STYLING (PASSAGE & QUESTION PROMPT)
+           ===================================================================== */
+        .asmt-room-scope .asmt-rich-content {
+            line-height: 1.7;
+            font-size: 0.95rem;
+        }
+
+        .asmt-room-scope .asmt-rich-content p {
+            margin-bottom: 0.75rem;
+        }
+        .asmt-room-scope .asmt-rich-content p:last-child {
+            margin-bottom: 0;
+        }
+
+        /* Headings */
+        .asmt-room-scope .asmt-rich-content h1,
+        .asmt-room-scope .asmt-rich-content h2,
+        .asmt-room-scope .asmt-rich-content h3 {
+            font-weight: 800;
+            color: #183153;
+            margin-top: 1rem;
+            margin-bottom: 0.5rem;
+        }
+        .dark .asmt-room-scope .asmt-rich-content h1,
+        .dark .asmt-room-scope .asmt-rich-content h2,
+        .dark .asmt-room-scope .asmt-rich-content h3 {
+            color: #ffd43b;
+        }
+        .asmt-room-scope .asmt-rich-content h1 { font-size: 1.35rem; }
+        .asmt-room-scope .asmt-rich-content h2 { font-size: 1.2rem; }
+        .asmt-room-scope .asmt-rich-content h3 { font-size: 1.05rem; }
+
+        /* Blockquote (Quote) */
+        .asmt-room-scope .asmt-rich-content blockquote {
+            border-left: 4px solid #183153 !important;
+            background-color: #fffbeb;
+            padding: 0.75rem 1rem;
+            margin: 1rem 0;
+            font-style: italic;
+            color: #183153;
+        }
+        .dark .asmt-room-scope .asmt-rich-content blockquote {
+            border-left-color: #ffd43b !important;
+            background-color: #1e293b;
+            color: #f1f5f9;
+        }
+
+        /* Lists (Bullet & Numbered) */
+        .asmt-room-scope .asmt-rich-content ul {
+            list-style-type: disc !important;
+            padding-left: 1.5rem;
+            margin: 0.75rem 0;
+        }
+        .asmt-room-scope .asmt-rich-content ol {
+            list-style-type: decimal !important;
+            padding-left: 1.5rem;
+            margin: 0.75rem 0;
+        }
+        .asmt-room-scope .asmt-rich-content li {
+            margin-bottom: 0.25rem;
+        }
+
+        /* Tables (Garis Tegas & Header) */
+        .asmt-room-scope .asmt-rich-content table {
+            width: 100%;
+            border-collapse: collapse !important;
+            margin: 1rem 0;
+            font-size: 0.875rem;
+        }
+        .asmt-room-scope .asmt-rich-content th,
+        .asmt-room-scope .asmt-rich-content td {
+            border: 1.5px solid #183153 !important;
+            padding: 0.5rem 0.75rem;
+            text-align: left;
+            vertical-align: top;
+        }
+        .dark .asmt-room-scope .asmt-rich-content th,
+        .dark .asmt-room-scope .asmt-rich-content td {
+            border-color: #64748b !important;
+        }
+        .asmt-room-scope .asmt-rich-content th {
+            background-color: #ffd43b;
+            color: #183153;
+            font-weight: 800;
+        }
+        .dark .asmt-room-scope .asmt-rich-content th {
+            background-color: #334155;
+            color: #ffd43b;
+        }
+
+        /* Links & Inline Code */
+        .asmt-room-scope .asmt-rich-content a {
+            color: #2563eb;
+            text-decoration: underline;
+            font-weight: 700;
+        }
+        .asmt-room-scope .asmt-rich-content code {
+            background-color: #e2e8f0;
+            padding: 0.15rem 0.35rem;
+            font-family: monospace;
+            font-size: 0.85em;
+        }
     </style>
 
     @php
@@ -363,7 +467,7 @@
 
                             {{-- Optional Reading Passage --}}
                             @if (filled(trim(strip_tags((string) $section->passage))))
-                                <div class="prose mt-4 max-w-none border-[1.5px] border-[#183153] bg-[#f8fafc] p-5 text-[#183153] dark:prose-invert dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
+                                <div class="asmt-rich-content mt-4 max-w-none border-[1.5px] border-[#183153] bg-[#f8fafc] p-5 text-[#183153] dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
                                     {!! str($section->passage)->sanitizeHtml() !!}
                                 </div>
                             @endif
@@ -402,7 +506,7 @@
                                 </div>
 
                                 {{-- Question Prompt --}}
-                                <div class="prose mt-4 max-w-none border-[1.5px] border-slate-300 bg-[#f8fafc] p-5 text-[#183153] dark:prose-invert dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
+                                <div class="asmt-rich-content mt-4 max-w-none border-[1.5px] border-slate-300 bg-[#f8fafc] p-5 text-[#183153] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
                                     {!! str($question->prompt ?? '')->sanitizeHtml() !!}
                                 </div>
 

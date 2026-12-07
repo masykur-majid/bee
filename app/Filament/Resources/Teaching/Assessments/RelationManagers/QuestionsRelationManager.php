@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Teaching\Assessments\RelationManagers;
 
 use App\Enums\QuestionType;
 use App\Filament\Imports\AssessmentQuestionImporter;
+use App\Filament\Resources\Teaching\Assessments\Pages\EditAssessment;
 use App\Models\AssessmentSection;
 use Closure;
 use Filament\Actions\CreateAction;
@@ -25,12 +26,20 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Contracts\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Override;
 
 class QuestionsRelationManager extends RelationManager
 {
     protected static string $relationship = 'allQuestions';
 
     protected static ?string $title = 'Daftar Butir Soal';
+
+    #[Override]
+    public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
+    {
+        return $pageClass === EditAssessment::class;
+    }
 
     public function form(Schema $schema): Schema
     {

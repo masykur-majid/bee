@@ -96,15 +96,11 @@ class AssessmentsTable
                 //
             ])
             ->recordActions([
-                EditAction::make(),
+                EditAction::make()
+                    ->label('Edit Assessment'),
                 ViewAction::make()
                     ->label('View Student Progress')
                     ->visible(fn (): bool => Auth::user()?->hasRole(['admin', 'super_admin']) ?? false),
-                Action::make('grade_by_student')
-                    ->label('Nilai Per-Siswa')
-                    ->icon('heroicon-o-user-group')
-                    ->color('success')
-                    ->url(fn ($record): string => GradeByStudent::getUrl(['record' => $record])),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

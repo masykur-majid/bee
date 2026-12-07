@@ -14,6 +14,7 @@ use Filament\Actions\BulkAction;
 use Filament\Actions\CreateAction;
 use Filament\Forms\Components\Radio;
 use Filament\Notifications\Notification;
+use Filament\Resources\Pages\ViewRecord;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -22,12 +23,19 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
+use Override;
 
 class CompletionsRelationManager extends RelationManager
 {
     protected static string $relationship = 'completions';
 
-    protected static ?string $title = 'Peserta & Sesi Ujian';
+    protected static ?string $title = 'Students Progress';
+
+    #[Override]
+    public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
+    {
+        return $pageClass === ViewAssessment::class;
+    }
 
     public function table(Table $table): Table
     {

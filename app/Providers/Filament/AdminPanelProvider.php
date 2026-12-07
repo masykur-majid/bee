@@ -50,24 +50,9 @@ class AdminPanelProvider extends PanelProvider
             ->defaultThemeMode(ThemeMode::Light)
             ->login()
             ->colors([
-            'primary' => [
-                50  => '#fefce8',
-                100 => '#fef9c3',
-                200 => '#fef08a',
-                300 => '#ffe066',
-                400 => '#ffd43b', // Signature Font Awesome Sunshine Yellow
-                500 => '#fcc419',
-                600 => '#fab005',
-                700 => '#f59f00',
-                800 => '#e67700',
-                900 => '#d9480f',
-                950 => '#662b00',
-            ],
-            'gray'    => Color::Slate,
-            'info'    => Color::Sky,
-            'success' => Color::Emerald,
-            'warning' => Color::Orange,
-            'danger'  => Color::Rose,
+             'primary' => Color::Teal,
+                'Neutral' => Color::Neutral,
+                'Colour4' => Color::Zinc
         ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverResources(in: app_path('Filament/Resources/BeeTheWord'), for: 'App\Filament\Resources\BeeTheWord')
