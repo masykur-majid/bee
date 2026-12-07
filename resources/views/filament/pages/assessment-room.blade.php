@@ -59,7 +59,6 @@
             maxViolations: @js($this->maxViolations),
             requiresMic: @js($this->hasAudioQuestions),
         })"
-        x-init="init()"
         x-on:scroll-to-question.window="
             $nextTick(() => {
                 const el = document.getElementById('question-card-' + $event.detail.questionId);
@@ -749,6 +748,8 @@
             maxViolations: config.maxViolations,
             requiresMic: Boolean(config.requiresMic),
             timerInterval: null,
+            endTimestamp: null,
+            hasAutoSubmitted: false,
             isFullscreen: false,
             isListeningPlaying: false,
             showSubmitModal: false,
@@ -810,6 +811,15 @@
                 });
             },
 
+            destroy() {
+                if (this.timerInterval) {
+                    clearInterval(this.timerInterval);
+                }
+                if (this.recordTimer) {
+                    clearInterval(this.recordTimer);
+                }
+            },
+
             async requestMicPermission(force = false) {
                 if (!this.requiresMic) return;
                 if (!force && this.hasPromptedMic && this.micStatus === 'granted') return;
@@ -860,14 +870,27 @@
             },
 
             startCountdown() {
-                this.timerInterval = setInterval(() => {
-                    if (this.seconds <= 0) {
+                if (this.timerInterval) {
+                    clearInterval(this.timerInterval);
+                }
+
+                if (!this.endTimestamp) {
+                    this.endTimestamp = Date.now() + (Math.max(0, Number(this.seconds)) * 1000);
+                }
+
+                const tick = () => {
+                    const remaining = Math.max(0, Math.ceil((this.endTimestamp - Date.now()) / 1000));
+                    this.seconds = remaining;
+
+                    if (remaining <= 0 && !this.hasAutoSubmitted) {
+                        this.hasAutoSubmitted = true;
                         clearInterval(this.timerInterval);
                         this.$wire.submitAssessment(true);
-                        return;
                     }
-                    this.seconds--;
-                }, 1000);
+                };
+
+                tick();
+                this.timerInterval = setInterval(tick, 500);
             },
 
             get formattedTime() {
