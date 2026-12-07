@@ -14,6 +14,7 @@ use App\Filament\Resources\Teaching\Assessments\Pages\TakeAssessment;
 use App\Filament\Resources\Teaching\Assessments\Pages\ViewAssessment;
 use App\Filament\Resources\Teaching\Assessments\RelationManagers\CompletionsRelationManager;
 use App\Filament\Resources\Teaching\Assessments\RelationManagers\SectionsRelationManager;
+use App\Filament\Resources\Teaching\Assessments\RelationManagers\SubmissionsRelationManager;
 use App\Filament\Resources\Teaching\Assessments\Schemas\AssessmentForm;
 use App\Filament\Resources\Teaching\Assessments\Schemas\AssessmentInfolist;
 use App\Filament\Resources\Teaching\Assessments\Tables\AssessmentsTable;
@@ -72,7 +73,7 @@ class AssessmentResource extends Resource
     {
         return [
             CompletionsRelationManager::class,
-            SectionsRelationManager::class,
+            SubmissionsRelationManager::class,
         ];
     }
 

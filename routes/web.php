@@ -32,3 +32,8 @@ Route::get('/wordbench', function () {
 
 Route::get('/api/words', [SpellingController::class, 'index']);
 Route::get('/api/words', [SpellingController::class, 'words'])->name('spelling.words');
+
+//
+Route::get('/preview-halaman', function () {
+    return view('filament.pages.gradebyquestion'); 
+});

@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 #[Guarded('id')]
 class Assessment extends Model
@@ -57,6 +58,18 @@ class Assessment extends Model
     {
         return $this->hasMany(AssessmentSection::class)
             ->orderBy('order_num');
+    }
+
+    public function submissions(): HasManyThrough
+    {
+        return $this->hasManyThrough(
+            AssessmentSubmission::class,
+            AssessmentQuestion::class,
+            'assessment_id',                //FK di assessment_questions
+            'assessment_question_id',       //FK di assessment_submission
+            'id',                           //local key di assessments
+            'id'                            //local key di assessment_questions
+        );
     }
     
     //query untuk ngambil semua siswa yang di-assign assessment berdasarkan kelas mereka

@@ -14,7 +14,7 @@ class ViewAssessment extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
-            EditAction::make(),
+            //
         ];
     }
 
@@ -23,8 +23,4 @@ class ViewAssessment extends ViewRecord
         return Auth::user()?->hasRole(['admin', 'super_admin']) ?? false;
     }
 
-    protected function authorizeAccess(): void
-    {
-        abort_unless(static::canAccess(), 403);
-    }
 }
