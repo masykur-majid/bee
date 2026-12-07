@@ -38,7 +38,7 @@ class AssessmentRoom extends Page
     public array $sectionPlays = [];
 
     public int $violationCount = 0;
-    public int $maxViolations = 3;
+    public int $maxViolations = 6;
 
     public function mount(int|string|null $record = null): void
     {
