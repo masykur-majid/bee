@@ -159,13 +159,16 @@ class ManageAssessmentItem extends Page implements HasSchemas
                             ->maxSize(25600)
                             ->columnSpanFull(),
 
-                        TextInput::make('audio_max_plays')
-                            ->label('Batas Maksimal Putar Audio Soal')
+                        TextInput::make('max_attempts')
+                            ->label('Batas Maksimal Putar Audio')
                             ->numeric()
                             ->minValue(1)
                             ->placeholder('Kosongkan = Tanpa Batas (Unlimited)')
-                            ->helperText('Berapa kali siswa boleh mendengarkan audio soal ini (hanya berlaku jika Audio Soal diisi).')
-                            ->visible(fn (Get $get): bool => filled($get('audio_path'))),
+                            ->helperText('Berapa kali siswa dapat memutar audio soal ini.')
+                            ->visible(fn (Get $get): bool =>
+                                filled($get('audio_path'))
+                                && ! in_array($get('type'), ['speaking', 'audio'], true)
+                            ),
 
                         KeyValue::make('options')
                             ->label('Opsi Pilihan Ganda')
