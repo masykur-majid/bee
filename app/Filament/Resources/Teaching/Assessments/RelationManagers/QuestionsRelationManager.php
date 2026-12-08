@@ -11,6 +11,7 @@ use App\Models\AssessmentQuestion;
 use App\Models\AssessmentSection;
 use Closure;
 use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -30,8 +31,10 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Table;
 use Illuminate\Contracts\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 use Override;
@@ -96,6 +99,9 @@ class QuestionsRelationManager extends RelationManager
                 TextColumn::make('max_score')
                     ->label('Poin')
                     ->numeric(),
+                
+                ToggleColumn::make('is_active')
+                    ->label('Aktif'),
             ])
             ->headerActions([
                 // 1. Tambah Soal Standalone -> otomatis bungkus dalam AssessmentSection (title = null)
@@ -123,9 +129,21 @@ class QuestionsRelationManager extends RelationManager
                     }),
             ])
             ->toolbarActions([
-                BulkActionGroup::make([
-                    DeleteBulkAction::make(),
-                ]),
+                DeleteBulkAction::make(),
+
+                BulkAction::make('deactivateSelected')
+                    ->label('Nonaktifkan Terpilih')
+                    ->icon('heroicon-o-eye-slash')
+                    ->color('warning')
+                    ->action(fn (Collection $records) => $records->each->update(['is_active' => false]))
+                    ->deselectRecordsAfterCompletion(),
+
+                BulkAction::make('activateSelected')
+                    ->label('Aktifkan Terpilih')
+                    ->icon('heroicon-o-eye')
+                    ->color('success')
+                    ->action(fn (Collection $records) => $records->each->update(['is_active' => true]))
+                    ->deselectRecordsAfterCompletion(),
             ]);
     }
 

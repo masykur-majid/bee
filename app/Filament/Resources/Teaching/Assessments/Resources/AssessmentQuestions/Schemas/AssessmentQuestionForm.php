@@ -10,6 +10,7 @@ use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
@@ -137,6 +138,14 @@ class AssessmentQuestionForm
                             ->rows(2)
                             ->helperText('Untuk Pilihan Ganda isi huruf kuncinya (misal: A). Untuk Essay/Speaking isi rubrik penilaian.')
                             ->columnSpanFull(),
+                            
+                        Toggle::make('is_active')
+                            ->label('Make this question available')
+                            ->columnSpanFull()
+                            ->default(true)
+                            ->extraFieldWrapperAttributes([
+                                'class' => 'flex justify-end',
+                            ])
                     ]),
             ]);
     }

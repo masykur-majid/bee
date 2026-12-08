@@ -49,7 +49,13 @@ class Assessment extends Model
     {
         return $this->hasMany(AssessmentCompletion::class);
     }
+
     public function allQuestions(): HasMany
+    {
+        return $this->hasMany(AssessmentQuestion::class);
+    }
+
+    public function assessmentQuestions(): HasMany
     {
         return $this->hasMany(AssessmentQuestion::class);
     }

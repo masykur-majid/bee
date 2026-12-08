@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\QuestionType;
 use App\Models\Assessment;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Storage;
@@ -46,6 +47,11 @@ class AssessmentQuestion extends Model
     public function section(): BelongsTo
     {
         return $this->belongsTo(AssessmentSection::class, 'assessment_section_id');
+    }
+
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->where('is_active', true);
     }
 
     public function getAudioUrlAttribute(): ?string

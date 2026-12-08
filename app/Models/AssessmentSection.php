@@ -30,16 +30,23 @@ class AssessmentSection extends Model
         return $this->hasMany(AssessmentQuestion::class)->orderBy('order_num');
     }
 
+    public function activeQuestions(): HasMany
+    {
+        return $this->hasMany(AssessmentQuestion::class)
+            ->where('is_active', true)
+            ->orderBy('order_num');
+    }
+
     public function getAudioUrlAttribute(): ?string
-{
-    if (! $this->audio_path) {
-        return null;
-    }
+    {
+        if (! $this->audio_path) {
+            return null;
+        }
 
-    if (! \Illuminate\Support\Facades\Storage::disk('public')->exists($this->audio_path)) {
-        return null;
-    }
+        if (! \Illuminate\Support\Facades\Storage::disk('public')->exists($this->audio_path)) {
+            return null;
+        }
 
-    return asset('storage/' . ltrim($this->audio_path, '/'));
-}
+        return asset('storage/' . ltrim($this->audio_path, '/'));
+    }
 }
