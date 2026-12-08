@@ -26,6 +26,10 @@ class AssessmentsTable
     {
         return $table
             ->columns([
+                ToggleColumn::make('is_active')
+                    ->label('Open')
+                    ->visible(fn (): bool => Auth::user()?->hasRole(['admin', 'super_admin']) ?? false),
+
                 TextColumn::make('subject.name')
                     ->label('Subject')
                     ->badge()
@@ -56,10 +60,6 @@ class AssessmentsTable
                     ->label('Durasi')
                     ->suffix(' Menit')
                     ->sortable(),
-
-                ToggleColumn::make('is_active')
-                    ->label('Activate')
-                    ->visible(fn (): bool => Auth::user()?->hasRole(['admin', 'super_admin']) ?? false),
 
                 TextColumn::make('status')
                     ->badge()
@@ -99,9 +99,10 @@ class AssessmentsTable
             ->recordActions([
                 
                 ViewAction::make()
-                    ->label('View Student Progress')
+                    ->tooltip('View Student Progress')
                     ->color(Color::Blue)
-                    ->icon(Heroicon::ChartPie)
+                    ->icon(Heroicon::PresentationChartLine)
+                    ->hiddenLabel()
                     ->visible(fn (): bool => Auth::user()?->hasRole(['admin', 'super_admin']) ?? false),
                 
                 EditAction::make()

@@ -6,3 +6,9 @@
 .fi-body {
    @apply bg-slate-100;
 }
+
+.fi-ta-text-input,
+.fi-ta-text-input .fi-input-wrp {
+    width: 62px !important;
+    min-width: 0 !important;
+}

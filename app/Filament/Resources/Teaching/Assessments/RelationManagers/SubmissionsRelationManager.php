@@ -12,7 +12,9 @@ use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Schemas\Components\Html;
 use Filament\Schemas\Components\Section;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\TextInputColumn;
 use Filament\Tables\Enums\FiltersLayout;
@@ -92,31 +94,74 @@ class SubmissionsRelationManager extends RelationManager
                 TextColumn::make('user.name')
                     ->label('Nama Siswa')
                     ->searchable()
+                    ->size('sm')
                     ->sortable()
                     ->weight('bold'),
 
                 TextColumn::make('question.order_num')
                     ->label('No. Soal')
+                    ->size('sm')
                     ->formatStateUsing(fn ($state): string => 'Q' . $state)
                     ->badge()
                     ->color('warning')
                     ->sortable(),
 
-                TextColumn::make('question.type')
-                    ->label('Tipe')
-                    ->formatStateUsing(fn ($state): string => $state instanceof \BackedEnum ? strtoupper($state->value) : strtoupper((string) $state))
-                    ->badge()
-                    ->color('gray'),
-                TextColumn::make('question.correct_comanswer'),
+                TextColumn::make('question.prompt')
+                    ->label('Question')
+                    ->html()
+                    ->size('sm')
+                    ->wrap(),
+                TextColumn::make('question.correct_answer')
+                    ->label('Kunci Jawaban')
+                    ->size('sm'),
+                
                 TextColumn::make('answer_preview')
-                    ->label('Jawaban / Rekaman Siswa')
-                    ->state(function (AssessmentSubmission $record): string {
+                    ->label('Jawaban')
+                    ->size('sm')
+                    ->html()
+                    ->badge(fn (AssessmentSubmission $record): bool => blank($record->recording_path))
+                    ->color(fn (AssessmentSubmission $record): string => filled($record->answer) ? 'warning' : 'gray')
+                    ->state(function (AssessmentSubmission $record): HtmlString|string {
                         if (filled($record->recording_path)) {
-                            return '[Rekaman Suara • ' . ($record->attempts_used ?? 1) . 'x percobaan]';
+                            $url = '/storage/' . ltrim((string) $record->recording_path, '/');
+                            $playIcon = svg('heroicon-s-play', 'h-3.5 w-3.5')->toHtml();
+                            $pauseIcon = svg('heroicon-s-pause', 'h-3.5 w-3.5')->toHtml();
+
+                            return new HtmlString('
+                                <div
+                                    x-data="{ playing: false }"
+                                    onclick="event.stopPropagation()"
+                                    class="inline-flex items-center"
+                                >
+                                    <audio
+                                        x-ref="player"
+                                        preload="none"
+                                        src="' . e($url) . '"
+                                        x-on:play="playing = true"
+                                        x-on:pause="playing = false"
+                                        x-on:ended="playing = false"
+                                    ></audio>
+
+                                    <button
+                                        type="button"
+                                        x-on:click="playing ? $refs.player.pause() : $refs.player.play()"
+                                        class="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
+                                    >
+                                        <span x-show="!playing" class="inline-flex items-center gap-1">
+                                            ' . $playIcon . '
+
+                                        </span>
+                                        <span x-show="playing" x-cloak class="inline-flex items-center gap-1">
+                                            ' . $pauseIcon . '
+
+                                        </span>
+                                    </button>
+                                </div>
+                            ');
                         }
 
                         return filled($record->answer)
-                            ? str(strip_tags((string) $record->answer))->limit(60)->toString()
+                            ? e(str(strip_tags((string) $record->answer))->limit(60)->toString())
                             : '(Kosong)';
                     })
                     ->description(fn (AssessmentSubmission $record): ?string => filled($record->teacher_feedback)
@@ -126,31 +171,21 @@ class SubmissionsRelationManager extends RelationManager
 
                 TextInputColumn::make('score')
                     ->label('Skor')
-                    ->type('number')
-                    ->rules(['nullable', 'numeric', 'min:0'])
-                    ->afterStateUpdated(function (AssessmentSubmission $record, $state): void {
-                        $maxScore = (float) ($record->question?->max_score ?? 100);
-                        $clamped = ($state === '' || $state === null)
-                            ? null
-                            : max(0, min($maxScore, (float) $state));
-
-                        if ($clamped !== $state) {
-                            $record->update(['score' => $clamped]);
-                        }
-
-                        $this->recalculateStudentFinalScore((int) $record->user_id);
-
-                        Notification::make()
-                            ->title('Skor tersimpan (' . ($clamped ?? '-') . ' Pts)')
-                            ->success()
-                            ->duration(1500)
-                            ->send();
-                    }),
+                    ->width('1%')
+                    ->extraAttributes([
+                        'style' => 'width: 62px; max-width: 62px; margin-right: 12px;',
+                    ])
+                    ->extraInputAttributes([
+                        'style' => 'width: 62px !important; max-width: 62px !important; min-width: 0 !important; padding-left: 0.4rem !important; padding-right: 0.4rem !important; text-align: center;',
+                    ]),
 
                 TextColumn::make('question.max_score')
                     ->label('Maks.')
-                    ->formatStateUsing(fn ($state): string => '/ ' . number_format((float) $state, 0) . ' Pts')
-                    ->color('gray'),
+                    ->width('1%')
+                    ->extraAttributes([
+                        'style' => 'padding-left: 12px !important; white-space: nowrap;',
+                    ])
+                    ->formatStateUsing(fn ($state): string => '/ ' . number_format((float) $state, 0) . ' Pts'),
             ])
             ->filtersLayout(FiltersLayout::AboveContent)
             ->filtersFormColumns(4) // 4 kolom sejajar dalam 1 baris!
@@ -211,8 +246,9 @@ class SubmissionsRelationManager extends RelationManager
             ])
             ->recordActions([
                 Action::make('full_score')
-                    ->label('Penuh')
-                    ->icon('heroicon-o-check')
+                    ->tooltip('give full score')
+                    ->hiddenLabel()
+                    ->icon(Heroicon::CheckCircle)
                     ->color('success')
                     ->action(function (AssessmentSubmission $record): void {
                         $maxScore = (float) ($record->question?->max_score ?? 0);
@@ -227,7 +263,8 @@ class SubmissionsRelationManager extends RelationManager
                     }),
 
                 Action::make('grade_detail')
-                    ->label('Detail & Nilai')
+                    ->tooltip('See the Detail & Mark')
+                    ->hiddenLabel()
                     ->icon('heroicon-o-pencil-square')
                     ->color('primary')
                     ->modalHeading(fn (AssessmentSubmission $record): string => 'Penilaian: ' . ($record->user?->name ?? 'Siswa') . ' — Soal #' . ($record->question?->order_num ?? '-'))
