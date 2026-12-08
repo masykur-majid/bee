@@ -99,7 +99,7 @@ class QuestionsRelationManager extends RelationManager
             ])
             ->headerActions([
                 // 1. Tambah Soal Standalone -> otomatis bungkus dalam AssessmentSection (title = null)
-                CreateAction::make('create_standalone')
+                CreateAction::make()
                     ->label('Tambah Soal'),
 
                 ImportAction::make()
@@ -112,8 +112,7 @@ class QuestionsRelationManager extends RelationManager
                     ]),
             ])
             ->recordActions([
-                // Edit Pengaturan Section (Muncul hanya jika soal ini tergabung dalam Section)
-                Action::make('edit_section')
+                EditAction::make()
                     ->label('Edit Soal'),
 
                 DeleteAction::make()
