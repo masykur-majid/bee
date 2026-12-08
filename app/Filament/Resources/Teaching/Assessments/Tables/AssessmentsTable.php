@@ -25,7 +25,7 @@ class AssessmentsTable
     {
         return $table
             ->columns([
-                TextColumn::make('school_subject')
+                TextColumn::make('subject.name')
                     ->label('Subject')
                     ->badge()
                     ->searchable(),

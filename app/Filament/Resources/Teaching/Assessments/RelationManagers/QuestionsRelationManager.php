@@ -7,8 +7,10 @@ use App\Filament\Imports\AssessmentQuestionImporter;
 use App\Filament\Resources\Teaching\Assessments\Pages\EditAssessment;
 use App\Models\AssessmentSection;
 use Closure;
+use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ImportAction;
 use Filament\Forms\Components\FileUpload;
@@ -140,6 +142,11 @@ class QuestionsRelationManager extends RelationManager
                     ->modalHeading('Edit Butir Soal')
                     ->modalWidth('4xl'),
                 DeleteAction::make(),
+            ])
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
+                ]),
             ]);
     }
 
