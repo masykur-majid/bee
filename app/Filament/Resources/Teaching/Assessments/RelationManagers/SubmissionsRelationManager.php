@@ -111,10 +111,12 @@ class SubmissionsRelationManager extends RelationManager
                     ->html()
                     ->size('sm')
                     ->wrap(),
+
                 TextColumn::make('question.correct_answer')
                     ->label('Kunci Jawaban')
                     ->size('sm')
-                    ->html(),
+                    ->html()
+                    ->wrap(),
                 
                 TextColumn::make('answer_preview')
                     ->label('Jawaban')
