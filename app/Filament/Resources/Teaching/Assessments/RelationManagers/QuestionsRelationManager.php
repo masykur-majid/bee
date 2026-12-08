@@ -116,7 +116,8 @@ class QuestionsRelationManager extends RelationManager
                     ->numeric(),
                 
                 ToggleColumn::make('is_active')
-                    ->label('Aktif'),
+                    ->label('Aktif')
+                    ->onColor('info'),
             ])
             ->headerActions([
                 // 1. Tambah Soal Standalone -> otomatis bungkus dalam AssessmentSection (title = null)

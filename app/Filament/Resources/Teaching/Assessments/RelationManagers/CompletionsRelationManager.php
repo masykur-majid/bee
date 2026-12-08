@@ -138,9 +138,10 @@ class CompletionsRelationManager extends RelationManager
                 BulkAction::make('bulk_reopen_access')
                     ->label('Re-open Access')
                     ->icon('heroicon-o-play')
-                    ->color('success')
+                    ->color('info')
                     ->tooltip('Buka kembali akses siswa ke ujian dengan sisa waktu yang masih dimiliki siswa')
                     ->requiresConfirmation()
+                    ->modalDescription('Aksi ini akan memngizinkan siswa untuk mengakses ujian yang sudah disubmit, dengan sisa waktu yang masih dimiliki siswa. Lanjutkan?')
                     ->action(function ($records): void {
                         $records->each(fn (AssessmentCompletion $record) => $record->reopenAccess());
 
@@ -154,9 +155,10 @@ class CompletionsRelationManager extends RelationManager
                 BulkAction::make('bulk_reset_and_open')
                     ->label('Reset & Open')
                     ->icon('heroicon-o-arrow-path')
-                    ->color('warning')
+                    ->color('primary')
                     ->tooltip('Buka kembali akses siswa ke ujian dan mulai ulang waktu ujian.')
                     ->requiresConfirmation()
+                    ->modalDescription('Aksi ini akan memngizinkan siswa untuk mengakses ujian yang sudah disubmit, dengan waktu pengerjaan dimulai dari awal. Lanjutkan?')
                     ->action(function ($records): void {
                         $records->each(fn (AssessmentCompletion $record) => $record->resetAndOpen());
 

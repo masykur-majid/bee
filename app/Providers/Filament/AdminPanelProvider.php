@@ -50,9 +50,24 @@ class AdminPanelProvider extends PanelProvider
             ->defaultThemeMode(ThemeMode::Light)
             ->login()
             ->colors([
-             'primary' => Color::Amber,
-                'Neutral' => Color::Neutral,
-                'Colour4' => Color::Zinc
+                'primary' => [
+                50  => '#fefce8',
+                100 => '#fef9c3',
+                200 => '#fef08a',
+                300 => '#fde047',
+                400 => '#facc15',
+                500 => '#facc15', // Toggle aktif, ring fokus, ikon aktif
+                600 => '#facc15', // Tombol utama (tetap kuning cerah, bukan mustard)
+                700 => '#eab308',
+                800 => '#ca8a04',
+                900 => '#a16207',
+                950 => '#713f12',
+            ],
+            'gray'    => Color::Slate,          // Cool neutral slate (bersih tanpa tint kertas)
+            'info'    => Color::hex('#3b82f6'), // Crisp Royal Blue
+            'success' => Color::hex('#16a34a'), // Fresh Emerald Green
+            'warning' => Color::hex('#f59e0b'), // Warm Marigold
+            'danger'  => Color::hex('#dc2626'), // Crisp Red
         ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverResources(in: app_path('Filament/Resources/BeeTheWord'), for: 'App\Filament\Resources\BeeTheWord')

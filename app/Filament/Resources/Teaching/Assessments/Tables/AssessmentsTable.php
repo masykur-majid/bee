@@ -8,6 +8,7 @@ use App\Filament\Resources\Teaching\Assessments\Pages\GradeByStudent;
 use App\Models\Assessment;
 use App\Models\AssessmentCompletion;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -28,6 +29,8 @@ class AssessmentsTable
             ->columns([
                 ToggleColumn::make('is_active')
                     ->label('Open')
+                    ->onColor('success')
+                    ->onIcon(Heroicon::Check)
                     ->visible(fn (): bool => Auth::user()?->hasRole(['admin', 'super_admin']) ?? false),
 
                 TextColumn::make('subject.name')
@@ -97,16 +100,19 @@ class AssessmentsTable
                 //
             ])
             ->recordActions([
+                ActionGroup::make([
+                    ViewAction::make()
+                        ->label('View Student Progress')
+                        ->color(Color::Blue)
+                        ->icon(Heroicon::PresentationChartLine)
+                        ->hiddenLabel()
+                        ->visible(fn (): bool => Auth::user()?->hasRole(['admin', 'super_admin']) ?? false),
+                    
+                    EditAction::make()
+                        ->label('Edit Assessment'),
+                ])
                 
-                ViewAction::make()
-                    ->tooltip('View Student Progress')
-                    ->color(Color::Blue)
-                    ->icon(Heroicon::PresentationChartLine)
-                    ->hiddenLabel()
-                    ->visible(fn (): bool => Auth::user()?->hasRole(['admin', 'super_admin']) ?? false),
-                
-                EditAction::make()
-                    ->label('Edit Assessment'),
+               
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

@@ -3,12 +3,267 @@
 @source '../../../../app/Filament/**/*';
 @source '../../../../resources/views/filament/**/*';
 
-.fi-body {
-   @apply bg-slate-100;
+/* =========================================================
+   Canary Gold & Indigo Ink Theme (Crisp & Bold)
+   ========================================================= */
+
+/* 1. Token Warna Global Tailwind v4 / Filament v5 */
+@theme {
+    --color-primary-50: #fefce8;
+    --color-primary-100: #fef9c3;
+    --color-primary-200: #fef08a;
+    --color-primary-300: #fde047;
+    --color-primary-400: #facc15;
+    --color-primary-500: #facc15;
+    --color-primary-600: #facc15;
+    --color-primary-700: #eab308;
+    --color-primary-800: #ca8a04;
+    --color-primary-900: #a16207;
+    --color-primary-950: #713f12;
 }
 
-.fi-ta-text-input,
-.fi-ta-text-input .fi-input-wrp {
-    width: 62px !important;
-    min-width: 0 !important;
+/* 2. Paksa Variabel Lokal Komponen .fi-color-primary */
+.fi-color-primary {
+    --color-400: #facc15 !important;
+    --color-500: #facc15 !important;
+    --color-600: #facc15 !important;
+}
+
+/* 3. Light Mode: Cool Mist Canvas (#f4f6f9) & Pure White Cards (#ffffff) */
+.fi-body,
+.fi-main-ctn,
+.fi-sidebar,
+.fi-topbar {
+    background-color: #f4f6f9 !important;
+}
+
+.fi-section,
+.fi-ta-ctn,
+.fi-wi-stats-overview-stat {
+    background-color: #ffffff !important;
+    border-color: #e2e8f0 !important;
+}
+
+/* 4. Primary Buttons: Canary Gold dengan Teks Indigo Ink */
+.fi-btn-color-primary,
+.fi-ac-btn-action.fi-color-primary {
+    background-color: #facc15 !important;
+    color: #1e293b !important;
+    font-weight: 600 !important;
+    border: 1px solid rgba(30, 41, 59, 0.15) !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06) !important;
+}
+
+.fi-btn-color-primary:hover,
+.fi-ac-btn-action.fi-color-primary:hover {
+    background-color: #fde047 !important;
+}
+
+.fi-btn-color-primary svg,
+.fi-ac-btn-action.fi-color-primary svg {
+    color: #1e293b !important;
+}
+
+/* 5. Toggle Switch (Tabel & Form): Kuning Cerah Murni */
+button[role="switch"][aria-checked="true"],
+button[role="switch"][aria-checked="true"].fi-color-primary,
+.fi-ta-toggle button[aria-checked="true"],
+.fi-fo-toggle[aria-checked="true"] {
+    --color-500: #facc15 !important;
+    --color-600: #facc15 !important;
+    background-color: #facc15 !important;
+    border-color: #eab308 !important;
+}
+
+button[role="switch"][aria-checked="true"]:hover {
+    background-color: #fde047 !important;
+}
+
+button[role="switch"][aria-checked="true"] > span {
+    background-color: #ffffff !important;
+    box-shadow: 0 1px 2px rgba(30, 41, 59, 0.25) !important;
+}
+
+/* 6. Badges Primary: Lemon Pill dengan Teks Indigo Ink */
+.fi-badge.fi-color-primary {
+    background-color: #fef9c3 !important;
+    color: #1e293b !important;
+    --tw-ring-color: #fde047 !important;
+}
+
+/* 7. Header Tabel (Hanya th, sel checkbox di tbody tetap putih bersih) */
+.fi-ta-header-cell,
+th.fi-ta-selection-cell,
+th.fi-ta-actions-header-cell,
+th.fi-ta-empty-header {
+    background-color: #fefce8 !important;
+    color: #1e293b !important;
+}
+
+.fi-ta-row:hover {
+    background-color: #fefce8 !important;
+}
+
+/* 8. Ikon Sidebar Aktif */
+.fi-sidebar-item-active svg,
+.fi-sidebar-item-active .fi-sidebar-item-icon {
+    color: #eab308 !important;
+}
+
+/* 9. Dark Mode: Deep Indigo-Slate (#0f172a / #1e293b) */
+.dark .fi-body,
+.dark .fi-main-ctn,
+.dark .fi-sidebar,
+.dark .fi-topbar {
+    background-color: #0f172a !important;
+}
+
+.dark .fi-section,
+.dark .fi-ta-ctn,
+.dark .fi-wi-stats-overview-stat {
+    background-color: #1e293b !important;
+    border-color: #334155 !important;
+}
+
+.dark .fi-ta-header-cell,
+.dark th.fi-ta-selection-cell,
+.dark th.fi-ta-actions-header-cell,
+.dark th.fi-ta-empty-header {
+    background-color: #263143 !important;
+    color: #f8fafc !important;
+}
+
+.dark .fi-ta-row:hover {
+    background-color: rgba(250, 204, 21, 0.08) !important;
+}
+
+/* =========================================================
+   Styling Tabel Bersih (Header Cool Slate, Aksen Canary Gold)
+   ========================================================= */
+
+/* 1. Header Tabel (th saja, sel checkbox di tbody tetap putih bersih) */
+.fi-ta-header-cell,
+th.fi-ta-selection-cell,
+th.fi-ta-actions-header-cell,
+th.fi-ta-empty-header {
+    background-color: #f1f5f9 !important; /* Cool Slate lembut seperti di gambar */
+    color: #334155 !important;
+    font-weight: 600 !important;
+}
+
+/* 2. Baris Tabel & Hover Halus */
+.fi-ta-row {
+    background-color: #ffffff !important;
+}
+
+.fi-ta-row:hover {
+    background-color: #f8fafc !important; /* Hover abu-abu super tipis agar tetap bersih */
+}
+
+/* 3. Baris Summary / Footer Tabel (seperti baris "Total Skor Akhir") */
+.fi-ta-summary-row,
+.fi-ta-table tfoot tr,
+.fi-ta-table tfoot td {
+    background-color: #f8fafc !important;
+    color: #1e293b !important;
+    font-weight: 600 !important;
+}
+
+/* 4. Input Skor Inline (TextInputColumn) agar terlihat seperti kotak putih rapi */
+.fi-ta-text-input input {
+    background-color: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    border-radius: 0.5rem !important;
+    text-align: center !important;
+    font-weight: 600 !important;
+    color: #1e293b !important;
+}
+
+.fi-ta-text-input input:focus {
+    border-color: #facc15 !important;
+    --tw-ring-color: #facc15 !important;
+}
+
+/* 5. Tombol Aksi di dalam Tabel (seperti "Detail & Nilai" yang putih bersih) */
+.fi-ta-actions .fi-btn.fi-color-gray {
+    background-color: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    color: #1e293b !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+}
+
+.fi-ta-actions .fi-btn.fi-color-gray:hover {
+    background-color: #f8fafc !important;
+}
+
+/* Dark Mode untuk Tabel */
+.dark .fi-ta-header-cell,
+.dark th.fi-ta-selection-cell,
+.dark th.fi-ta-actions-header-cell,
+.dark th.fi-ta-empty-header {
+    background-color: #263143 !important;
+    color: #f8fafc !important;
+}
+
+.dark .fi-ta-row {
+    background-color: #1e293b !important;
+}
+
+.dark .fi-ta-row:hover {
+    background-color: #243044 !important;
+}
+
+.dark .fi-ta-summary-row,
+.dark .fi-ta-table tfoot tr,
+.dark .fi-ta-table tfoot td {
+    background-color: #243044 !important;
+    color: #f8fafc !important;
+}
+
+/* 1. Crisp font rendering & consistent weight for ALL Filament buttons */
+.fi-btn,
+.fi-ac-btn-action {
+    font-weight: 600 !important;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    border: 1px solid rgba(30, 41, 59, 0.14) !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06) !important;
+}
+
+/* 2. Brighten & clarify Info, Success, Warning, and Danger buttons to match Canary Gold */
+.fi-btn-color-info,
+.fi-ac-btn-action.fi-color-info {
+    background-color: #93c5fd !important; /* Brighter Sky Blue for crisp dark-text contrast */
+    color: #0f172a !important;
+}
+
+.fi-btn-color-info:hover,
+.fi-ac-btn-action.fi-color-info:hover {
+    background-color: #bfdbfe !important;
+}
+
+.fi-btn-color-success,
+.fi-ac-btn-action.fi-color-success {
+    background-color: #86efac !important; /* Crisp Mint-Emerald for dark text */
+    color: #0f172a !important;
+}
+
+.fi-btn-color-warning,
+.fi-ac-btn-action.fi-color-warning {
+    background-color: #fdba74 !important; /* Crisp Apricot-Amber for dark text */
+    color: #0f172a !important;
+}
+
+.fi-btn-color-danger,
+.fi-ac-btn-action.fi-color-danger {
+    background-color: #fca5a5 !important; /* Crisp Coral-Rose for dark text */
+    color: #0f172a !important;
+}
+
+/* Ensure icons inside all colored buttons match the crisp dark ink */
+.fi-btn-color-info svg,
+.fi-btn-color-success svg,
+.fi-btn-color-warning svg,
+.fi-btn-color-danger svg {
+    color: #0f172a !important;
 }
