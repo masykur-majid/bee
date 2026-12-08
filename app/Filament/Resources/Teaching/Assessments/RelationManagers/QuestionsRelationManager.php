@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Teaching\Assessments\RelationManagers;
 
 use App\Enums\QuestionType;
+use App\Filament\Concerns\HasSectionAwareReordering;
 use App\Filament\Imports\AssessmentQuestionImporter;
 use App\Filament\Resources\Teaching\Assessments\Pages\EditAssessment;
 use App\Filament\Resources\Teaching\Assessments\Pages\ManageAssessmentItem;
@@ -21,10 +22,12 @@ use Filament\Actions\ImportAction;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\KeyValue;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
@@ -36,16 +39,24 @@ use Filament\Tables\Table;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Override;
+use PhpParser\Node\Stmt\Foreach_;
 
 class QuestionsRelationManager extends RelationManager
 {
+    use HasSectionAwareReordering;
+
     protected static string $relationship = 'allQuestions';
 
     protected static ?string $title = 'Daftar Butir Soal';
 
+    public ?array $pendingMove = null;
+
     protected static ?string $relatedResource = AssessmentQuestionResource::class;
+
+    public array $previousOrder = [];
 
     #[Override]
     public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
@@ -70,15 +81,19 @@ class QuestionsRelationManager extends RelationManager
             ->modifyQueryUsing(fn (Builder $query): Builder => $query
                 ->reorder()
                 ->with(['section'])
-                ->orderByRaw('(SELECT order_num FROM assessment_sections WHERE assessment_sections.id = assessment_questions.assessment_section_id) ASC')
-                ->orderBy('order_num', 'asc')
             )
             ->recordTitleAttribute('prompt')
             ->reorderable('order_num')
+            
+            ->beforeReordering(fn(array $order) => $this->handleBeforeQuestionReordering($order))
+            ->afterReordering(fn(array $order) => $this->handleAfterQuestionReordering($order))
+
+            ->defaultSort('order_num', 'asc')
             ->searchable(false)
             ->columns([
                 TextColumn::make('order_num')
                     ->label('No.')
+                    ->sortable()
                     ->formatStateUsing(fn ($state): string => str_pad((string) $state, 2, '0', STR_PAD_LEFT)),
 
                 TextColumn::make('section.title')
@@ -349,3 +364,4 @@ class QuestionsRelationManager extends RelationManager
         ];
     }
 }
+

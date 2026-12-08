@@ -23,7 +23,6 @@ class AssessmentRoom extends Page
     protected static bool $shouldRegisterNavigation = false;
 
     protected string $view = 'filament.pages.assessment-room';
-    
 
     public Assessment $record;
     public AssessmentCompletion $completion;
@@ -52,10 +51,8 @@ class AssessmentRoom extends Page
             return;
         }
 
-        $this->record = Assessment::with([
-            'sections.questions',
-            'questions',
-        ])->findOrFail($assessmentId);
+        // Hanya muat soal yang berstatus aktif (is_active = true)
+        $this->record = Assessment::findOrFail($assessmentId);
 
         $this->completion = AssessmentCompletion::firstOrCreate(
             [
@@ -78,10 +75,10 @@ class AssessmentRoom extends Page
         $this->violationCount = (int) ($this->completion->tab_switches ?? 0);
         $this->sectionPlays = $this->completion->section_plays ?? [];
 
-        // Hydrate existing submissions
-        $allQuestionIds = $this->flatQuestions->pluck('id');
+        // Hydrate existing submissions untuk soal-soal aktif yang sedang dikerjakan
+        $activeQuestionIds = $this->flatQuestions->pluck('id');
         $submissions = AssessmentSubmission::where('user_id', auth()->id())
-            ->whereIn('assessment_question_id', $allQuestionIds)
+            ->whereIn('assessment_question_id', $activeQuestionIds)
             ->get()
             ->keyBy('assessment_question_id');
 
@@ -96,17 +93,21 @@ class AssessmentRoom extends Page
     }
 
     /**
-     * Build ordered Page Units:
-     * - Each AssessmentSection (with up to 5 questions) = 1 Page Unit
-     * - Each Standalone Question = 1 Page Unit
+     * Build ordered Page Units (hanya merender section yang memiliki minimal 1 soal aktif).
      */
     #[Computed]
     public function pageUnits(): Collection
     {
         $rawUnits = collect();
 
-        foreach ($this->record->sections as $section) {
-            $sectionQuestions = $section->questions->sortBy('order_num')->values();
+        // Ambil section milik assessment ini beserta soal aktifnya saja
+        $sections = AssessmentSection::where('assessment_id', $this->record->id)
+            ->with(['questions' => fn ($q) => $q->where('is_active', true)->orderBy('order_num')])
+            ->orderBy('order_num')
+            ->get();
+
+        foreach ($sections as $section) {
+            $sectionQuestions = $section->questions;
             if ($sectionQuestions->isEmpty()) {
                 continue;
             }
@@ -120,7 +121,14 @@ class AssessmentRoom extends Page
             ]);
         }
 
-        foreach ($this->record->questions as $question) {
+        // Ambil soal standalone milik assessment ini yang aktif saja
+        $standaloneQuestions = AssessmentQuestion::where('assessment_id', $this->record->id)
+            ->whereNull('assessment_section_id')
+            ->where('is_active', true)
+            ->orderBy('order_num')
+            ->get();
+
+        foreach ($standaloneQuestions as $question) {
             $rawUnits->push([
                 'key'       => 'question-' . $question->id,
                 'type'      => 'standalone',
@@ -203,7 +211,10 @@ class AssessmentRoom extends Page
             $section = AssessmentSection::where('assessment_id', $this->record->id)->findOrFail($targetId);
             $result = $this->completion->incrementSectionPlay($section->id, $section->max_plays);
         } else {
-            $question = AssessmentQuestion::where('assessment_id', $this->record->id)->findOrFail($targetId);
+            $question = AssessmentQuestion::where('assessment_id', $this->record->id)
+                ->where('is_active', true)
+                ->findOrFail($targetId);
+
             $plays = $this->completion->section_plays ?? [];
             $key = 'q_' . $question->id;
             $current = (int) ($plays[$key] ?? 0);
@@ -225,6 +236,15 @@ class AssessmentRoom extends Page
 
     public function saveTextAnswer(int $questionId, mixed $value): void
     {
+        $questionExists = AssessmentQuestion::where('assessment_id', $this->record->id)
+            ->where('id', $questionId)
+            ->where('is_active', true)
+            ->exists();
+
+        if (! $questionExists) {
+            return;
+        }
+
         $this->answers[$questionId] = $value;
 
         AssessmentSubmission::updateOrCreate(
@@ -241,7 +261,10 @@ class AssessmentRoom extends Page
 
     public function saveRecordedAudio(int $questionId): void
     {
-        $question = AssessmentQuestion::where('assessment_id', $this->record->id)->findOrFail($questionId);
+        $question = AssessmentQuestion::where('assessment_id', $this->record->id)
+            ->where('is_active', true)
+            ->findOrFail($questionId);
+
         $blob = $this->audioBlobs[$questionId] ?? null;
 
         if (! $blob) {
@@ -286,7 +309,7 @@ class AssessmentRoom extends Page
 
     public function submitAssessment(bool $autoSubmitted = false): void
     {
-        // Auto-grade Multiple Choice questions
+        // 1. Auto-grade Multiple Choice untuk soal aktif yang baru dikerjakan
         foreach ($this->flatQuestions as $question) {
             $type = $question->type instanceof \BackedEnum ? $question->type->value : (string) $question->type;
 
@@ -304,8 +327,12 @@ class AssessmentRoom extends Page
             }
         }
 
+        // 2. Hitung final_score dari SELURUH soal dalam paket ujian (skor lama + skor susulan)
+        $allAssessmentQuestionIds = AssessmentQuestion::where('assessment_id', $this->record->id)
+            ->pluck('id');
+
         $totalScore = AssessmentSubmission::where('user_id', auth()->id())
-            ->whereIn('assessment_question_id', $this->flatQuestions->pluck('id'))
+            ->whereIn('assessment_question_id', $allAssessmentQuestionIds)
             ->sum('score');
 
         $this->completion->update([

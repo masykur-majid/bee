@@ -65,55 +65,107 @@ class CompletionsRelationManager extends RelationManager
                     ->numeric(2)
                     ->placeholder('-'),
 
+                TextColumn::make('started_at')
+                    ->label('Dimulai Pada')
+                    ->dateTime('d M Y, H:i')
+                    ->placeholder('Belum selesai'),
+
                 TextColumn::make('completed_at')
                     ->label('Selesai Pada')
                     ->dateTime('d M Y, H:i')
                     ->placeholder('Belum selesai'),
+                
+                TextColumn::make('remaining_seconds')
+                    ->label('Sisa Waktu')
+                    ->badge()
+                    ->formatStateUsing(function (?int $state): string {
+                        if ($state === null) {
+                            return '-';
+                        }
+
+                        if ($state <= 0) {
+                            return '00:00';
+                        }
+
+                        $minutes = intdiv($state, 60);
+                        $seconds = $state % 60;
+
+                        return sprintf('%02d:%02d', $minutes, $seconds);
+                    })
+                    ->color(fn (?int $state): string => match (true) {
+                        $state === null => 'gray',
+                        $state <= 0 => 'danger',
+                        $state <= 300 => 'warning', // Sisa <= 5 menit
+                        default => 'success',
+                    }),
             ])
             ->recordActions([
-                Action::make('reset_exam')
-                    ->label('Reset Ujian')
-                    ->icon('heroicon-o-arrow-path')
-                    ->color('danger')
-                    ->requiresConfirmation()
-                    ->modalHeading('Reset Ujian Siswa')
-                    ->modalDescription('Seluruh jawaban, rekaman suara, tab switch, jatah putar audio, dan skor siswa pada paket ujian ini akan dihapus.')
-                    ->schema([
-                        Radio::make('mode')
-                            ->label('Tindakan Setelah Reset')
-                            ->options([
-                                'delete_session' => 'Hapus sesi ujian (Siswa klik "Mulai Ujian" lagi dari awal)',
-                                'restart_timer'  => 'Langsung mulai ulang timer sekarang (Status kembali "in_progress")',
-                            ])
-                            ->default('delete_session')
-                            ->required(),
-                    ])
-                    ->action(function (AssessmentCompletion $record, array $data): void {
-                        $deleteSession = ($data['mode'] ?? 'delete_session') === 'delete_session';
+                // Action::make('reopen_access')
+                //     ->label('Re-open Access')
+                //     ->icon('heroicon-o-play')
+                //     ->color('success')
+                //     ->requiresConfirmation()
+                //     ->modalHeading('Re-open Access (Lanjutkan Sisa Waktu)')
+                //     ->modalDescription(fn (AssessmentCompletion $record): string => "Akses ujian untuk {$record->user->name} akan dibuka kembali dengan sisa waktu sebelumnya. Jawaban dan nilai lama tetap tersimpan.")
+                //     ->action(function (AssessmentCompletion $record): void {
+                //         $record->reopenAccess();
 
-                        $record->resetForStudent(deleteSession: $deleteSession);
+                //         Notification::make()
+                //             ->title('Akses Ujian Dibuka Kembali')
+                //             ->body("Sesi milik {$record->user->name} dilanjutkan sesuai sisa waktu.")
+                //             ->success()
+                //             ->send();
+                //     }),
 
-                        Notification::make()
-                            ->title('Ujian Siswa Berhasil Di-reset')
-                            ->body("Data pengerjaan milik {$record->user->name} telah dibersihkan.")
-                            ->success()
-                            ->send();
-                    }),
+                // Action::make('reset_and_open')
+                //     ->label('Reset & Open')
+                //     ->icon('heroicon-o-arrow-path')
+                //     ->color('warning')
+                //     ->requiresConfirmation()
+                //     ->modalHeading('Reset & Open (Timer Penuh dari 0)')
+                //     ->modalDescription(fn (AssessmentCompletion $record): string => "Timer ujian untuk {$record->user->name} akan di-reset penuh dari awal tanpa menghapus jawaban dan nilai sesi sebelumnya.")
+                //     ->action(function (AssessmentCompletion $record): void {
+                //         $record->resetAndOpen();
+
+                //         Notification::make()
+                //             ->title('Timer Di-reset & Akses Dibuka')
+                //             ->body("Sesi milik {$record->user->name} dimulai ulang dengan waktu penuh.")
+                //             ->success()
+                //             ->send();
+                //     }),
             ])
             ->toolbarActions([
-                BulkAction::make('bulk_reset')
-                    ->label('Reset Ujian Terpilih')
-                    ->icon('heroicon-o-arrow-path')
-                    ->color('danger')
+                BulkAction::make('bulk_reopen_access')
+                    ->label('Re-open Access')
+                    ->icon('heroicon-o-play')
+                    ->color('success')
+                    ->tooltip('Buka kembali akses siswa ke ujian dengan sisa waktu yang masih dimiliki siswa')
                     ->requiresConfirmation()
                     ->action(function ($records): void {
-                        $records->each(fn (AssessmentCompletion $record) => $record->resetForStudent(deleteSession: true));
+                        $records->each(fn (AssessmentCompletion $record) => $record->reopenAccess());
 
                         Notification::make()
-                            ->title('Semua Sesi Terpilih Berhasil Di-reset')
+                            ->title('Akses Ujian Dibuka Kembali untuk Siswa Terpilih')
                             ->success()
                             ->send();
-                    }),
+                    })
+                    ->deselectRecordsAfterCompletion(),
+
+                BulkAction::make('bulk_reset_and_open')
+                    ->label('Reset & Open')
+                    ->icon('heroicon-o-arrow-path')
+                    ->color('warning')
+                    ->tooltip('Buka kembali akses siswa ke ujian dan mulai ulang waktu ujian.')
+                    ->requiresConfirmation()
+                    ->action(function ($records): void {
+                        $records->each(fn (AssessmentCompletion $record) => $record->resetAndOpen());
+
+                        Notification::make()
+                            ->title('Timer Di-reset & Akses Dibuka untuk Siswa Terpilih')
+                            ->success()
+                            ->send();
+                    })
+                    ->deselectRecordsAfterCompletion(),
             ]);
     }
 }

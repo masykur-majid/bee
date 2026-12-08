@@ -22,14 +22,13 @@ class Assessment extends Model
     /** @use HasFactory<\Database\Factories\AssessmentFactory> */
     use HasFactory;
 
-    protected $casts = ['is_active' => 'boolean',];
-
     protected function casts(): array
     {
         return [
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
             'duration_minutes' => 'integer',
+            'is_active' => 'boolean',
         ];
     }
 
@@ -50,14 +49,14 @@ class Assessment extends Model
         return $this->hasMany(AssessmentCompletion::class);
     }
 
-    public function allQuestions(): HasMany
+    public function assessmentQuestions(): HasMany
     {
         return $this->hasMany(AssessmentQuestion::class);
     }
 
-    public function assessmentQuestions(): HasMany
+     public function allQuestions(): HasMany
     {
-        return $this->hasMany(AssessmentQuestion::class);
+        return $this->assessmentQuestions();
     }
 
     public function sections(): HasMany
