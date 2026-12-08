@@ -44,9 +44,9 @@ class AssessmentForm
                         
 
                         Select::make('school_subject')
-                            ->label('Subject')
-                            ->options(SchoolSubject::class)
+                            ->relationship('subject', 'name')
                             ->searchable()
+                            ->preload()
                             ->required()
                             ->columnSpan(2),
                         

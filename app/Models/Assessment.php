@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Attributes\Guarded;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
@@ -71,6 +72,10 @@ class Assessment extends Model
         );
     }
     
+    public function subject(): BelongsTo
+    {
+        return $this->belongsTo(Subject::class,'school_subject', 'id');
+    }
     //query untuk ngambil semua siswa yang di-assign assessment berdasarkan kelas mereka
     public function assignedStudent(): Builder{
         $classGroupId = $this->classGroups()?->pluck('class_groups.id');
