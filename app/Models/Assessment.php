@@ -22,7 +22,7 @@ class Assessment extends Model
     /** @use HasFactory<\Database\Factories\AssessmentFactory> */
     use HasFactory;
 
-    protected $casts = ['is_active' => 'boolean', 'school_subject' => SchoolSubject::class,];
+    protected $casts = ['is_active' => 'boolean',];
 
     protected function casts(): array
     {
