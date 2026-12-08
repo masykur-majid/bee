@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Teaching\Assessments\RelationManagers;
 
 use App\Filament\Resources\Teaching\Assessments\Pages\EditAssessment;
 use App\Filament\Resources\Teaching\Assessments\Pages\ViewAssessment;
+use App\Models\Assessment;
 use App\Models\AssessmentCompletion;
 use App\Models\AssessmentSubmission;
 use Filament\Actions\Action;
@@ -57,7 +58,6 @@ class SubmissionsRelationManager extends RelationManager
             
             ->groups([
                 Group::make('question.id')
-                    ->label('Nomor Soal (Per-Soal)')
                     ->getTitleFromRecordUsing(function (AssessmentSubmission $record): string {
                         $q = $record->question;
                         if (! $q) {
@@ -75,16 +75,29 @@ class SubmissionsRelationManager extends RelationManager
                     ->collapsible(),
 
                 Group::make('user.name')
-                    ->label('Nama Siswa (Per-Siswa)')
-                    ->getDescriptionFromRecordUsing(function (AssessmentSubmission $record): string {
-                        $completion = AssessmentCompletion::where('assessment_id', $this->getOwnerRecord()->id)
-                            ->where('user_id', $record->user_id)
-                            ->first();
+                    ->label('Nama Siswa')
+                    ->getDescriptionFromRecordUsing(function (Model $record): string {
+                        // Ambil semua submission siswa pada assessment ini
+                        $assessment = $record->question?->assessment;
 
-                        $total = number_format((float) ($completion?->final_score ?? 0), 1);
+                        if(!$assessment){
+                            return 'Total Skor Akhir: 0.00';
+                        }
+                        
+                        // / Ambil total skor yang didapat siswa pada assessment ini
+                        $totalGetScore = (float) $assessment->submissions()
+                            ->where('assessment_submissions.user_id', $record->user_id)
+                            ->sum('assessment_submissions.score');
+                        
+                        // Ambil total maksimal poin dari SEMUA soal (standalone + section)
+                        $totalMaxScore = (float) $assessment->allQuestions()->sum('max_score');
 
-                        return "Total Skor Akhir: {$total} Pts";
+                        $finalScore = $totalMaxScore > 0
+                            ? ($totalGetScore / $totalMaxScore) * 100
+                            : 0;
+                        return 'Total Skor Akhir: ' . number_format($finalScore, 2). ' (' . number_format($totalGetScore, 1) . ' / ' . number_format($totalMaxScore, 1) . ' Pts)';
                     })
+
                     ->collapsible(),
             ])
             ->groupingSettingsHidden()
@@ -180,7 +193,45 @@ class SubmissionsRelationManager extends RelationManager
                     ])
                     ->extraInputAttributes([
                         'style' => 'width: 62px !important; max-width: 62px !important; min-width: 0 !important; padding-left: 0.4rem !important; padding-right: 0.4rem !important; text-align: center;',
-                    ]),
+                    ])
+                    ->updateStateUsing(function (Model $record, $state) {
+                        $question = $record->question;
+                        $maxPoints = (float) ($question?->max_score ?? 0);
+                        $cleanScore = max(0, min((float) $state, $maxPoints));
+
+                        // 1. Simpan skor baru pada AssessmentSubmission
+                        $record->update([
+                            'score' => $cleanScore,
+                        ]);
+
+                        // 2. Hitung ulang Final Score = (TOTAL GET SCORE / TOTAL MAX SCORE) * 100
+                        $assessment = $question?->assessment;
+
+                        if ($assessment) {
+                            $totalGet = (float) $assessment->submissions()
+                                ->where('assessment_submissions.user_id', $record->user_id)
+                                ->sum('assessment_submissions.score');
+
+                            $totalMax = (float) $assessment->allQuestions()->sum('max_score');
+
+                            $finalScore = $totalMax > 0
+                                ? round(($totalGet / $totalMax) * 100, 2)
+                                : 0;
+
+                            // 3. Sinkronkan ke tabel AssessmentCompletion (tab Students Progress)
+                            $assessment->completions()
+                                ->where('user_id', $record->user_id)
+                                ->update([
+                                    'final_score' => $finalScore,
+                                ]);
+                        }
+
+                        return $cleanScore;
+                    })
+                    ->afterStateUpdated(function ($livewire) {
+                        // Paksa tabel Livewire me-render ulang agar header grup "Total Skor Akhir" langsung berubah
+                        $livewire->dispatch('$refresh');
+                    }),
 
                 TextColumn::make('question.max_score')
                     ->label('Maks.')
