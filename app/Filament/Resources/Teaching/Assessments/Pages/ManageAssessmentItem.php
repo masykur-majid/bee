@@ -30,46 +30,86 @@ class ManageAssessmentItem extends Page implements HasSchemas
 
     protected static string $resource = AssessmentResource::class;
 
-    protected static ?string $title = 'Tambah / Edit Soal Ujian';
-
     protected string $view = 'filament.pages.manage-assessment-item';
 
-    public string $kind = 'standalone'; // 'standalone' | 'section'
+    /**
+     * 'standalone' | 'section' | 'section-question'
+     */
+    public string $kind = 'standalone';
 
     public ?int $itemId = null;
 
+    public ?int $sectionId = null;
+
     public ?array $data = [];
 
-    // State Modal untuk menambah/mengedit butir soal di dalam Section (Opsi A - Tanpa Repeater)
-    public bool $showSubQuestionModal = false;
-    public ?int $editingSubQuestionId = null;
-    public array $subQuestionForm = [
-        'type'                 => 'multiple_choice',
-        'prompt'               => '',
-        'options'              => ['A' => '', 'B' => '', 'C' => '', 'D' => ''],
-        'correct_answer'       => '',
-        'max_score'            => 10,
-        'max_attempts'         => 2,
-        'max_duration_seconds' => 30,
-    ];
+    public function getTitle(): string
+    {
+        return match ($this->kind) {
+            'section'          => $this->itemId ? 'Edit Section Group' : 'Tambah Section Group',
+            'section-question' => $this->itemId ? 'Edit Butir Soal Section' : 'Tambah Butir Soal Section',
+            default            => $this->itemId ? 'Edit Soal Standalone' : 'Tambah Soal Standalone',
+        };
+    }
 
     public function mount(int|string $record): void
     {
         $this->record = $this->resolveRecord($record);
         $this->kind = request()->query('kind', 'standalone');
         $this->itemId = request()->filled('itemId') ? (int) request()->query('itemId') : null;
+        $this->sectionId = request()->filled('sectionId') ? (int) request()->query('sectionId') : null;
 
+        // Mode 1: Tambah / Edit Butir Soal di dalam Section (Halaman Penuh)
+        if ($this->kind === 'section-question') {
+            abort_unless($this->sectionId !== null, 404);
+            AssessmentSection::where('assessment_id', $this->record->id)->findOrFail($this->sectionId);
+
+            if ($this->itemId) {
+                $question = AssessmentQuestion::where('assessment_id', $this->record->id)
+                    ->where('assessment_section_id', $this->sectionId)
+                    ->findOrFail($this->itemId);
+
+                $type = $question->type instanceof \BackedEnum ? $question->type->value : (string) $question->type;
+
+                $this->form->fill([
+                    'kind'                 => 'section-question',
+                    'type'                 => $type,
+                    'prompt'               => $question->prompt,
+                    'audio_path'           => $question->audio_path,
+                    'options'              => is_array($question->options) && count($question->options) ? $question->options : ['A' => '', 'B' => '', 'C' => '', 'D' => ''],
+                    'correct_answer'       => $question->correct_answer,
+                    'max_score'            => $question->max_score,
+                    'max_attempts'         => $question->max_attempts,
+                    'max_duration_seconds' => $question->max_duration_seconds ?? 30,
+                ]);
+            } else {
+                $this->form->fill([
+                    'kind'                 => 'section-question',
+                    'type'                 => 'multiple_choice',
+                    'options'              => ['A' => '', 'B' => '', 'C' => '', 'D' => ''],
+                    'max_score'            => 10,
+                    'max_attempts'         => null,
+                    'max_duration_seconds' => 30,
+                ]);
+            }
+
+            return;
+        }
+
+        // Mode 2: Edit Section Header & Daftar Soalnya
         if ($this->itemId && $this->kind === 'section') {
             $section = AssessmentSection::where('assessment_id', $this->record->id)->findOrFail($this->itemId);
             $this->form->fill([
-                'kind'        => 'section',
-                'title'       => $section->title,
-                'instruction' => $section->instruction,
-                'audio_path'  => $section->audio_path,
-                'max_plays'   => $section->max_plays,
-                'passage'     => $section->passage,
+                'kind'               => 'section',
+                'title'              => $section->title,
+                'instruction'        => $section->instruction,
+                'audio_path'         => $section->audio_path,
+                'max_plays'          => $section->max_plays,
+                'show_all_questions' => (bool) ($section->show_all_questions ?? true),
+                'passage'            => $section->passage,
             ]);
         } elseif ($this->itemId && $this->kind === 'standalone') {
+            // Mode 3: Edit Soal Standalone
             $question = AssessmentQuestion::where('assessment_id', $this->record->id)
                 ->whereNull('assessment_section_id')
                 ->findOrFail($this->itemId);
@@ -81,19 +121,21 @@ class ManageAssessmentItem extends Page implements HasSchemas
                 'type'                 => $type,
                 'prompt'               => $question->prompt,
                 'audio_path'           => $question->audio_path,
-                'options'              => is_array($question->options) ? $question->options : ['A' => '', 'B' => '', 'C' => '', 'D' => ''],
+                'options'              => is_array($question->options) && count($question->options) ? $question->options : ['A' => '', 'B' => '', 'C' => '', 'D' => ''],
                 'correct_answer'       => $question->correct_answer,
                 'max_score'            => $question->max_score,
-                'max_attempts'         => $question->max_attempts ?? 2,
+                'max_attempts'         => $question->max_attempts,
                 'max_duration_seconds' => $question->max_duration_seconds ?? 30,
             ]);
         } else {
+            // Mode 4: Buat Baru (Standalone / Section)
             $this->form->fill([
-                'kind'                 => 'standalone',
+                'kind'                 => $this->kind === 'section' ? 'section' : 'standalone',
+                'show_all_questions'   => true,
                 'type'                 => 'multiple_choice',
                 'options'              => ['A' => '', 'B' => '', 'C' => '', 'D' => ''],
                 'max_score'            => 10,
-                'max_attempts'         => 2,
+                'max_attempts'         => null,
                 'max_duration_seconds' => 30,
             ]);
         }
@@ -104,13 +146,15 @@ class ManageAssessmentItem extends Page implements HasSchemas
         return $schema
             ->statePath('data')
             ->components([
+                // 1. Pemilih Bentuk Soal (Hanya tampil jika bukan mode edit butir soal section)
                 Section::make('1. Pilih Bentuk Soal')
+                    ->visible(fn (): bool => $this->kind !== 'section-question')
                     ->schema([
                         ToggleButtons::make('kind')
                             ->label('Bentuk Item Ujian')
                             ->options([
                                 'standalone' => 'Standalone Question (1 Soal Mandiri)',
-                                'section'    => 'Section Group (1 Audio / Bacaan + Maks. 5 Soal)',
+                                'section'    => 'Section Group (1 Audio / Bacaan + Beberapa Soal)',
                             ])
                             ->icons([
                                 'standalone' => 'heroicon-o-document-text',
@@ -122,9 +166,11 @@ class ManageAssessmentItem extends Page implements HasSchemas
                             ->required(),
                     ]),
 
-                // === FORM STANDALONE QUESTION ===
-                Section::make('2. Detail Soal Standalone')
-                    ->visible(fn (Get $get): bool => ($get('kind') ?? 'standalone') === 'standalone')
+                // === 2A. FORM SOAL (Dipakai untuk Standalone MAUPUN Butir Soal dalam Section) ===
+                Section::make(fn (): string => $this->kind === 'section-question'
+                    ? 'Detail Butir Soal dalam Section'
+                    : '2. Detail Soal Standalone')
+                    ->visible(fn (Get $get): bool => in_array($get('kind') ?? $this->kind, ['standalone', 'section-question'], true))
                     ->schema([
                         Grid::make(2)
                             ->schema([
@@ -148,6 +194,9 @@ class ManageAssessmentItem extends Page implements HasSchemas
 
                         RichEditor::make('prompt')
                             ->label('Pertanyaan')
+                            ->fileAttachmentsDisk('public')
+                            ->fileAttachmentsDirectory('assessment-attachments')
+                            ->fileAttachmentsVisibility('public')
                             ->required()
                             ->columnSpanFull(),
 
@@ -157,6 +206,7 @@ class ManageAssessmentItem extends Page implements HasSchemas
                             ->directory('assessment-audios/questions')
                             ->acceptedFileTypes(['audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/ogg', 'audio/mp4'])
                             ->maxSize(25600)
+                            ->live()
                             ->columnSpanFull(),
 
                         TextInput::make('max_attempts')
@@ -198,9 +248,9 @@ class ManageAssessmentItem extends Page implements HasSchemas
                             ]),
                     ]),
 
-                // === FORM SECTION HEADER ===
-                Section::make('2. Materi Section (Audio / Bacaan Bersama)')
-                    ->visible(fn (Get $get): bool => $get('kind') === 'section')
+                // === 2B. FORM SECTION HEADER ===
+                Section::make('2. Materi & Pengaturan Section')
+                    ->visible(fn (Get $get): bool => ($get('kind') ?? $this->kind) === 'section')
                     ->schema([
                         Grid::make(2)
                             ->schema([
@@ -216,6 +266,24 @@ class ManageAssessmentItem extends Page implements HasSchemas
                                     ->placeholder('Kosongkan = Tanpa Batas'),
                             ]),
 
+                        ToggleButtons::make('show_all_questions')
+                            ->label('Tampilan Soal di Section Ini')
+                            ->boolean(
+                                trueLabel: 'Semua Soal dalam 1 Halaman',
+                                falseLabel: 'Satu Soal per Halaman',
+                            )
+                            ->icons([
+                                true  => 'heroicon-o-queue-list',
+                                false => 'heroicon-o-document',
+                            ])
+                            ->colors([
+                                true  => 'success',
+                                false => 'warning',
+                            ])
+                            ->inline()
+                            ->default(true)
+                            ->columnSpanFull(),
+
                         Textarea::make('instruction')
                             ->label('Instruksi Section')
                             ->placeholder('Contoh: Listen to the audio carefully and answer the questions below.')
@@ -223,7 +291,7 @@ class ManageAssessmentItem extends Page implements HasSchemas
                             ->columnSpanFull(),
 
                         FileUpload::make('audio_path')
-                            ->label('File Audio Listening (Untuk Maks. 5 Soal)')
+                            ->label('File Audio Listening Section (Opsional)')
                             ->disk('public')
                             ->directory('assessment-audios/sections')
                             ->acceptedFileTypes(['audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/ogg', 'audio/mp4'])
@@ -232,6 +300,9 @@ class ManageAssessmentItem extends Page implements HasSchemas
 
                         RichEditor::make('passage')
                             ->label('Teks Bacaan / Transkrip (Opsional)')
+                            ->fileAttachmentsDisk('public')
+                            ->fileAttachmentsDirectory('assessment-attachments')
+                            ->fileAttachmentsVisibility('public')
                             ->columnSpanFull(),
                     ]),
             ]);
@@ -252,17 +323,61 @@ class ManageAssessmentItem extends Page implements HasSchemas
         $state = $this->form->getState();
         $kind = $state['kind'] ?? $this->kind;
 
+        // 1. Simpan Butir Soal dalam Section -> Kembali ke Halaman Section
+        if ($kind === 'section-question') {
+            $isRecordingType = in_array($state['type'], ['speaking', 'audio'], true);
+            $cleanOptions = $state['type'] === 'multiple_choice'
+                ? array_filter($state['options'] ?? [], fn ($v) => filled($v))
+                : null;
+
+            $payload = [
+                'assessment_id'         => $this->record->id,
+                'assessment_section_id' => $this->sectionId,
+                'type'                  => $state['type'],
+                'prompt'                => $state['prompt'],
+                'audio_path'            => $state['audio_path'] ?? null,
+                'options'               => $cleanOptions,
+                'correct_answer'        => $state['correct_answer'] ?? null,
+                'max_score'             => $state['max_score'] ?? 10,
+                'max_attempts'          => $isRecordingType ? ($state['max_attempts'] ?? 2) : ($state['max_attempts'] ?? null),
+                'max_duration_seconds'  => $state['max_duration_seconds'] ?? 30,
+            ];
+
+            if ($this->itemId) {
+                AssessmentQuestion::where('id', $this->itemId)->update($payload);
+            } else {
+                $maxOrder = (int) AssessmentQuestion::where('assessment_section_id', $this->sectionId)->max('order_num');
+                $payload['order_num'] = $maxOrder + 1;
+                AssessmentQuestion::create($payload);
+            }
+
+            Notification::make()->title('Butir soal dalam section tersimpan')->success()->send();
+
+            $this->redirect(static::getUrl([
+                'record' => $this->record,
+                'kind'   => 'section',
+                'itemId' => $this->sectionId,
+            ]));
+            return;
+        }
+
+        // 2. Simpan Soal Standalone -> Kembali ke Edit Assessment
         if ($kind === 'standalone') {
+            $isRecordingType = in_array($state['type'], ['speaking', 'audio'], true);
+            $cleanOptions = $state['type'] === 'multiple_choice'
+                ? array_filter($state['options'] ?? [], fn ($v) => filled($v))
+                : null;
+
             $payload = [
                 'assessment_id'         => $this->record->id,
                 'assessment_section_id' => null,
                 'type'                  => $state['type'],
                 'prompt'                => $state['prompt'],
                 'audio_path'            => $state['audio_path'] ?? null,
-                'options'               => $state['type'] === 'multiple_choice' ? ($state['options'] ?? []) : null,
+                'options'               => $cleanOptions,
                 'correct_answer'        => $state['correct_answer'] ?? null,
                 'max_score'             => $state['max_score'] ?? 10,
-                'max_attempts'          => $state['max_attempts'] ?? 2,
+                'max_attempts'          => $isRecordingType ? ($state['max_attempts'] ?? 2) : ($state['max_attempts'] ?? null),
                 'max_duration_seconds'  => $state['max_duration_seconds'] ?? 30,
             ];
 
@@ -278,14 +393,15 @@ class ManageAssessmentItem extends Page implements HasSchemas
             return;
         }
 
-        // Mode Section
+        // 3. Simpan Mode Section
         $sectionPayload = [
-            'assessment_id' => $this->record->id,
-            'title'         => $state['title'],
-            'instruction'   => $state['instruction'] ?? null,
-            'audio_path'    => $state['audio_path'] ?? null,
-            'max_plays'     => $state['max_plays'] ?? null,
-            'passage'       => $state['passage'] ?? null,
+            'assessment_id'      => $this->record->id,
+            'title'              => $state['title'],
+            'instruction'        => $state['instruction'] ?? null,
+            'audio_path'         => $state['audio_path'] ?? null,
+            'max_plays'          => $state['max_plays'] ?? null,
+            'show_all_questions' => (bool) ($state['show_all_questions'] ?? true),
+            'passage'            => $state['passage'] ?? null,
         ];
 
         if ($this->itemId) {
@@ -307,7 +423,45 @@ class ManageAssessmentItem extends Page implements HasSchemas
     }
 
     /**
-     * Daftar 1-5 soal di dalam Section aktif (Opsi A)
+     * Redirect ke halaman penuh pembuatan butir soal di dalam Section aktif
+     */
+    public function goToCreateSectionQuestion(): void
+    {
+        if (! $this->itemId) {
+            $this->saveItem(stayOnSection: true);
+        }
+
+        $this->redirect(static::getUrl([
+            'record'    => $this->record,
+            'kind'      => 'section-question',
+            'sectionId' => $this->itemId,
+        ]));
+    }
+
+    public function getCancelUrl(): string
+    {
+        if ($this->kind === 'section-question' && $this->sectionId) {
+            return static::getUrl([
+                'record' => $this->record,
+                'kind'   => 'section',
+                'itemId' => $this->sectionId,
+            ]);
+        }
+
+        return EditAssessment::getUrl(['record' => $this->record]);
+    }
+
+    public function getActiveSectionProperty(): ?AssessmentSection
+    {
+        if ($this->kind === 'section-question' && $this->sectionId) {
+            return AssessmentSection::find($this->sectionId);
+        }
+
+        return null;
+    }
+
+    /**
+     * Daftar soal di dalam Section aktif
      */
     public function getSectionQuestionsProperty(): Collection
     {
@@ -318,87 +472,6 @@ class ManageAssessmentItem extends Page implements HasSchemas
         return AssessmentQuestion::where('assessment_section_id', $this->itemId)
             ->orderBy('order_num')
             ->get();
-    }
-
-    public function openAddSubQuestionModal(): void
-    {
-        // Simpan header section terlebih dahulu jika section baru dibuat
-        if (! $this->itemId) {
-            $this->saveItem(stayOnSection: true);
-        }
-
-        if ($this->sectionQuestions->count() >= 5) {
-            Notification::make()->title('Maksimal 5 soal per Section')->warning()->send();
-            return;
-        }
-
-        $this->editingSubQuestionId = null;
-        $this->subQuestionForm = [
-            'type'                 => 'multiple_choice',
-            'prompt'               => '',
-            'options'              => ['A' => '', 'B' => '', 'C' => '', 'D' => ''],
-            'correct_answer'       => '',
-            'max_score'            => 10,
-            'max_attempts'         => 2,
-            'max_duration_seconds' => 30,
-        ];
-        $this->showSubQuestionModal = true;
-    }
-
-    public function openEditSubQuestionModal(int $questionId): void
-    {
-        $q = AssessmentQuestion::where('assessment_section_id', $this->itemId)->findOrFail($questionId);
-        $type = $q->type instanceof \BackedEnum ? $q->type->value : (string) $q->type;
-
-        $this->editingSubQuestionId = $q->id;
-        $this->subQuestionForm = [
-            'type'                 => $type,
-            'prompt'               => strip_tags((string) $q->prompt),
-            'options'              => is_array($q->options) && count($q->options) ? $q->options : ['A' => '', 'B' => '', 'C' => '', 'D' => ''],
-            'correct_answer'       => (string) ($q->correct_answer ?? ''),
-            'max_score'            => (float) $q->max_score,
-            'max_attempts'         => (int) ($q->max_attempts ?? 2),
-            'max_duration_seconds' => (int) ($q->max_duration_seconds ?? 30),
-        ];
-        $this->showSubQuestionModal = true;
-    }
-
-    public function saveSubQuestion(): void
-    {
-        $this->validate([
-            'subQuestionForm.prompt'    => 'required|string|min:2',
-            'subQuestionForm.max_score' => 'required|numeric|min:0',
-        ]);
-
-        $type = $this->subQuestionForm['type'];
-        $cleanOptions = $type === 'multiple_choice'
-            ? array_filter($this->subQuestionForm['options'] ?? [], fn ($v) => filled($v))
-            : null;
-
-        $payload = [
-            'assessment_id'         => $this->record->id,
-            'assessment_section_id' => $this->itemId,
-            'type'                  => $type,
-            'prompt'                => '<p>' . e($this->subQuestionForm['prompt']) . '</p>',
-            'options'               => $cleanOptions,
-            'correct_answer'        => $this->subQuestionForm['correct_answer'] ?: null,
-            'max_score'             => (float) $this->subQuestionForm['max_score'],
-            'max_attempts'          => (int) ($this->subQuestionForm['max_attempts'] ?? 2),
-            'max_duration_seconds'  => (int) ($this->subQuestionForm['max_duration_seconds'] ?? 30),
-        ];
-
-        if ($this->editingSubQuestionId) {
-            AssessmentQuestion::where('id', $this->editingSubQuestionId)->update($payload);
-        } else {
-            $maxOrder = (int) AssessmentQuestion::where('assessment_section_id', $this->itemId)->max('order_num');
-            $payload['order_num'] = $maxOrder + 1;
-            AssessmentQuestion::create($payload);
-        }
-
-        $this->showSubQuestionModal = false;
-        $this->editingSubQuestionId = null;
-
-        Notification::make()->title('Butir soal dalam section tersimpan')->success()->send();
     }
 
     public function deleteSubQuestion(int $questionId): void

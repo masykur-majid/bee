@@ -76,6 +76,7 @@ class AssessmentResource extends Resource
             CompletionsRelationManager::class,
             SubmissionsRelationManager::class,
             QuestionsRelationManager::class,
+            SectionsRelationManager::class,
         ];
     }
 
@@ -86,6 +87,7 @@ class AssessmentResource extends Resource
             'create' => CreateAssessment::route('/create'),
             'view' => ViewAssessment::route('/{record}'),
             'edit' => EditAssessment::route('/{record}/edit'),
+            'manage-item' => Pages\ManageAssessmentItem::route('/{record}/manage-item'),
             'grade' => GradeStudentSubmission::route('/{record}/grade/{student}'),
             'grade-by-question' => GradeByQuestion::route('/{record}/grade'),
             'grade-by-student'  => GradeByStudent::route('/{record}/grade-students'),

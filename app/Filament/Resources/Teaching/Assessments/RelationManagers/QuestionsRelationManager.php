@@ -5,8 +5,11 @@ namespace App\Filament\Resources\Teaching\Assessments\RelationManagers;
 use App\Enums\QuestionType;
 use App\Filament\Imports\AssessmentQuestionImporter;
 use App\Filament\Resources\Teaching\Assessments\Pages\EditAssessment;
+use App\Filament\Resources\Teaching\Assessments\Pages\ManageAssessmentItem;
+use App\Models\AssessmentQuestion;
 use App\Models\AssessmentSection;
 use Closure;
+use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -29,6 +32,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 use Override;
 
 class QuestionsRelationManager extends RelationManager
@@ -96,8 +100,6 @@ class QuestionsRelationManager extends RelationManager
                     ->label('Tambah Soal Standalone')
                     ->icon('heroicon-o-document-plus')
                     ->color('primary')
-                    ->modalHeading('Tambah Soal Standalone')
-                    ->modalWidth('4xl')
                     ->schema($this->getQuestionFormSchema(isSectionQuestion: false))
                     ->mutateDataUsing(function (array $data): array {
                         $owner = $this->getOwnerRecord();
@@ -112,21 +114,27 @@ class QuestionsRelationManager extends RelationManager
                         $data['order_num'] = ($owner->allQuestions()->max('order_num') ?? 0) + 1;
 
                         return $data;
-                    }),
+                    })
+                    ->url(fn (): string => ManageAssessmentItem::getUrl([
+                        'record' => $this->getOwnerRecord(),
+                        'kind'   => 'standalone',
+                    ])),
 
                 // 2. Tambah Soal Section -> pilih section bernama yang sudah ada atau buat section baru
                 CreateAction::make('create_section_question')
                     ->label('Tambah Soal Section')
                     ->icon('heroicon-o-folder-plus')
                     ->color('gray')
-                    ->modalHeading('Tambah Soal Section')
-                    ->modalWidth('4xl')
                     ->schema($this->getQuestionFormSchema(isSectionQuestion: true))
                     ->mutateDataUsing(function (array $data): array {
                         $data['order_num'] = ($this->getOwnerRecord()->allQuestions()->max('order_num') ?? 0) + 1;
 
                         return $data;
-                    }),
+                    })
+                    ->url(fn (): string => ManageAssessmentItem::getUrl([
+                        'record' => $this->getOwnerRecord(),
+                        'kind'   => 'section',
+                    ])),
 
                 ImportAction::make()
                     ->label('Import Soal (CSV/Excel)')
@@ -138,10 +146,46 @@ class QuestionsRelationManager extends RelationManager
                     ]),
             ])
             ->recordActions([
-                EditAction::make()
-                    ->modalHeading('Edit Butir Soal')
-                    ->modalWidth('4xl'),
-                DeleteAction::make(),
+                // Edit Pengaturan Section (Muncul hanya jika soal ini tergabung dalam Section)
+                Action::make('edit_section')
+                    ->label('Edit Section')
+                    ->icon('heroicon-o-rectangle-stack')
+                    ->color('warning')
+                    ->visible(fn (AssessmentQuestion $record): bool => filled($record->assessment_section_id))
+                    ->url(fn (AssessmentQuestion $record): string => ManageAssessmentItem::getUrl([
+                        'record' => $this->getOwnerRecord(),
+                        'kind'   => 'section',
+                        'itemId' => $record->assessment_section_id,
+                    ])),
+
+                // Edit Butir Soal (Otomatis mengarah ke halaman full Section-Question atau Standalone)
+                Action::make('edit_question')
+                    ->label('Edit Soal')
+                    ->icon('heroicon-o-pencil-square')
+                    ->color('gray')
+                    ->url(function (AssessmentQuestion $record): string {
+                        if ($record->assessment_section_id) {
+                            return ManageAssessmentItem::getUrl([
+                                'record'    => $this->getOwnerRecord(),
+                                'kind'      => 'section-question',
+                                'sectionId' => $record->assessment_section_id,
+                                'itemId'    => $record->id,
+                            ]);
+                        }
+
+                        return ManageAssessmentItem::getUrl([
+                            'record' => $this->getOwnerRecord(),
+                            'kind'   => 'standalone',
+                            'itemId' => $record->id,
+                        ]);
+                    }),
+
+                DeleteAction::make()
+                    ->after(function (AssessmentQuestion $record): void {
+                        if ($record->audio_path && Storage::disk('public')->exists($record->audio_path)) {
+                            Storage::disk('public')->delete($record->audio_path);
+                        }
+                    }),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
