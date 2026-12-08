@@ -207,6 +207,26 @@ class QuestionsRelationManager extends RelationManager
 
                             RichEditor::make('passage')
                                 ->label('Reading Passage / Audio Transcript (Optional)')
+                                ->fileAttachmentsDisk('public')
+                                ->fileAttachmentsDirectory('assessment-attachments')
+                                ->fileAttachmentsVisibility('public')
+                                ->toolbarButtons([
+                                    'attachFiles', // Pastikan tombol attachFiles aktif
+                                    'blockquote',
+                                    'bold',
+                                    'bulletList',
+                                    'codeBlock',
+                                    'h2',
+                                    'h3',
+                                    'italic',
+                                    'link',
+                                    'orderedList',
+                                    'redo',
+                                    'strike',
+                                    'table',
+                                    'underline',
+                                    'undo',
+                                ])
                                 ->columnSpanFull(),
                         ])
                         ->createOptionModalHeading('Buat Section Baru'),
@@ -248,6 +268,25 @@ class QuestionsRelationManager extends RelationManager
                     RichEditor::make('prompt')
                         ->label('Question / Prompt')
                         ->required()
+                        ->fileAttachmentsDirectory('assessment-attachments')
+                            ->fileAttachmentsVisibility('public')
+                            ->toolbarButtons([
+                                'attachFiles', // Pastikan tombol attachFiles aktif
+                                'blockquote',
+                                'bold',
+                                'bulletList',
+                                'codeBlock',
+                                'h2',
+                                'h3',
+                                'italic',
+                                'link',
+                                'orderedList',
+                                'redo',
+                                'strike',
+                                'table',
+                                'underline',
+                                'undo',
+                            ])                        
                         ->columnSpanFull(),
 
                     KeyValue::make('options')
