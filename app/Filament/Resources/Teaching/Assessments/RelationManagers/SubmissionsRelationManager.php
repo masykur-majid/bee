@@ -107,7 +107,7 @@ class SubmissionsRelationManager extends RelationManager
                     ->formatStateUsing(fn ($state): string => $state instanceof \BackedEnum ? strtoupper($state->value) : strtoupper((string) $state))
                     ->badge()
                     ->color('gray'),
-                TextColumn::make('question.correct_answer'),
+                TextColumn::make('question.correct_comanswer'),
                 TextColumn::make('answer_preview')
                     ->label('Jawaban / Rekaman Siswa')
                     ->state(function (AssessmentSubmission $record): string {

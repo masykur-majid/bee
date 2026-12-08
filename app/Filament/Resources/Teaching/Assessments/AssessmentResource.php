@@ -35,13 +35,13 @@ class AssessmentResource extends Resource
     protected static ?string $model = Assessment::class;
 
     // Label tunggal (contoh: tombol "Buat Pengguna", judul "Edit Pengguna")
-    protected static ?string $modelLabel = 'Manage Assessment';
+    protected static ?string $modelLabel = 'Assessment Management';
 
     // Label jamak (contoh: judul halaman List "Pengguna", breadcrumb)
-    protected static ?string $pluralModelLabel = 'Manage Assessment';
+    protected static ?string $pluralModelLabel = 'Assessment Management';
 
     // Label khusus di menu sidebar (opsional, jika tidak diisi akan mengikuti $pluralModelLabel)
-    protected static ?string $navigationLabel = 'Manage Assessment';
+    protected static ?string $navigationLabel = 'Assessment Management';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::ClipboardDocumentList;
 
@@ -76,7 +76,7 @@ class AssessmentResource extends Resource
             CompletionsRelationManager::class,
             SubmissionsRelationManager::class,
             QuestionsRelationManager::class,
-            SectionsRelationManager::class,
+            // SectionsRelationManager::class,
         ];
     }
 
@@ -87,7 +87,6 @@ class AssessmentResource extends Resource
             'create' => CreateAssessment::route('/create'),
             'view' => ViewAssessment::route('/{record}'),
             'edit' => EditAssessment::route('/{record}/edit'),
-            'manage-item' => Pages\ManageAssessmentItem::route('/{record}/manage-item'),
             'grade' => GradeStudentSubmission::route('/{record}/grade/{student}'),
             'grade-by-question' => GradeByQuestion::route('/{record}/grade'),
             'grade-by-student'  => GradeByStudent::route('/{record}/grade-students'),

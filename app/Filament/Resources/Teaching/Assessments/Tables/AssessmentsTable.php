@@ -12,6 +12,7 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
+use Filament\Support\Colors\Color;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -96,11 +97,15 @@ class AssessmentsTable
                 //
             ])
             ->recordActions([
-                EditAction::make()
-                    ->label('Edit Assessment'),
+                
                 ViewAction::make()
                     ->label('View Student Progress')
+                    ->color(Color::Blue)
+                    ->icon(Heroicon::ChartPie)
                     ->visible(fn (): bool => Auth::user()?->hasRole(['admin', 'super_admin']) ?? false),
+                
+                EditAction::make()
+                    ->label('Edit Assessment'),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

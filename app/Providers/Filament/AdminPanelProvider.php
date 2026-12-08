@@ -50,7 +50,7 @@ class AdminPanelProvider extends PanelProvider
             ->defaultThemeMode(ThemeMode::Light)
             ->login()
             ->colors([
-             'primary' => Color::Teal,
+             'primary' => Color::Amber,
                 'Neutral' => Color::Neutral,
                 'Colour4' => Color::Zinc
         ])

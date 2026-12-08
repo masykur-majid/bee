@@ -11,9 +11,12 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\ViewAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
+use Filament\Support\Colors\Color;
+use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Computed;
+use Override;
 
 class EditAssessment extends EditRecord
 {
@@ -27,18 +30,24 @@ class EditAssessment extends EditRecord
             Action::make('save')
                 ->label('Save changes')
                 ->color('primary')
+                ->icon(Heroicon::CloudArrowDown)
                 ->action('save'),
 
-            ViewAction::make(),
+            ViewAction::make()
+                ->label('Progress & Submission')
+                ->icon(Heroicon::ArchiveBox)
+                ->color(Color::Blue),
 
-           
-            Action::make('grade_by_question')
-                ->label('Nilai Per-Soal')
-                ->icon('heroicon-o-check-badge')
-                ->color('primary')
-                ->url(fn ($record): string => GradeByQuestion::getUrl(['record' => $record])),
-            DeleteAction::make(),
+            DeleteAction::make()
+                ->label('Delete Assessment')
+                ->icon(Heroicon::Trash),
         ];
+    }
+    
+    #[Override]
+    protected function getFormActions(): array
+    {
+        return [false];
     }
 
     #[Computed]

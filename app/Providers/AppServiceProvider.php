@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use Filament\Facades\Filament;
+use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\ServiceProvider;
 
@@ -36,6 +37,12 @@ class AppServiceProvider extends ServiceProvider
             if ($isStudent) {
                 Filament::getCurrentPanel()?->topNavigation(true);
             }
+        });
+
+        Table::configureUsing(function (Table $table): void {
+            $table
+                ->recordUrl(null)
+                ->recordAction(null);
         });
     }
 }

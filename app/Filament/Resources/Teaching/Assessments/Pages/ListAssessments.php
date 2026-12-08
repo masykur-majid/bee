@@ -8,6 +8,7 @@ use App\Models\AssessmentCompletion;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
+use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Auth;
 
 class ListAssessments extends ListRecords
@@ -17,7 +18,9 @@ class ListAssessments extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            CreateAction::make(),
+            CreateAction::make()
+                ->label('New Assessment')
+                ->icon(Heroicon::PlusCircle),
             
         ];
     }
