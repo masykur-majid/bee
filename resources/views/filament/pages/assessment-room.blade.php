@@ -864,6 +864,11 @@
             async startRecording(questionId, maxDurationSeconds) {
                 if (this.isRecording || this.isListeningPlaying || this.uploadingQuestions[questionId]) return;
 
+                // Kunci state SEGERA sebelum await getUserMedia agar tidak bisa double-click
+                this.isRecording = true;
+                this.recordingQuestionId = questionId;
+                this.recordElapsed = 0;
+
                 try {
                     const stream = await navigator.mediaDevices.getUserMedia({
                         audio: {
@@ -876,8 +881,6 @@
 
                     this.micStatus = 'granted';
                     this.audioChunks = [];
-                    this.recordingQuestionId = questionId;
-                    this.recordElapsed = 0;
 
                     const mimeType = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4']
                         .find((t) => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(t)) || '';
@@ -888,10 +891,17 @@
                     });
 
                     const actualMime = this.mediaRecorder.mimeType || mimeType || 'audio/webm';
+                    const recordStartTime = Date.now();
+                    const maxMs = Number(maxDurationSeconds) * 1000;
 
                     this.mediaRecorder.ondataavailable = (event) => {
                         if (event.data && event.data.size > 0) {
                             this.audioChunks.push(event.data);
+                        }
+
+                        // Pengaman lapis kedua: potong paksa jika waktu nyata sudah lewat batas
+                        if (Date.now() - recordStartTime >= maxMs + 500) {
+                            this.stopRecording();
                         }
                     };
 
@@ -904,24 +914,35 @@
                         this.isRecording = false;
                         this.recordingQuestionId = null;
                         window.dispatchEvent(new CustomEvent('recording-state', { detail: { recording: false } }));
-                        clearInterval(this.recordTimer);
+
+                        if (this.recordTimer) {
+                            clearInterval(this.recordTimer);
+                            this.recordTimer = null;
+                        }
 
                         if (targetQuestionId && blob.size > 0) {
                             this.uploadAudioBlob(targetQuestionId, blob);
                         }
                     };
 
-                    this.mediaRecorder.start();
-                    this.isRecording = true;
+                    // Rekam dengan timeslice 1000ms agar ondataavailable rutin mengecek batas waktu
+                    this.mediaRecorder.start(1000);
                     window.dispatchEvent(new CustomEvent('recording-state', { detail: { recording: true } }));
 
+                    if (this.recordTimer) clearInterval(this.recordTimer);
+
+                    // Hitung waktu nyata menggunakan Date.now(), bukan counter ++
                     this.recordTimer = setInterval(() => {
-                        this.recordElapsed++;
-                        if (this.recordElapsed >= maxDurationSeconds) {
+                        const elapsedMs = Date.now() - recordStartTime;
+                        this.recordElapsed = Math.min(maxDurationSeconds, Math.floor(elapsedMs / 1000));
+
+                        if (elapsedMs >= maxMs) {
                             this.stopRecording();
                         }
-                    }, 1000);
+                    }, 250);
                 } catch (err) {
+                    this.isRecording = false;
+                    this.recordingQuestionId = null;
                     this.micStatus = 'denied';
                     alert('Unable to access microphone. Please check browser permissions.');
                 }
