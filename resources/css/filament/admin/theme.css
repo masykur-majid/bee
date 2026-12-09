@@ -274,3 +274,27 @@ th.fi-ta-empty-header {
     transform: scale(0.8) !important;
     transform-origin: left center !important;
 }
+
+
+td:has(input.score-box-input) {
+    width: 84px !important;
+    min-width: 84px !important;
+    max-width: 84px !important;
+    padding-right: 0.5rem !important;
+}
+
+td:has(input.score-box-input) > div,
+td:has(input.score-box-input) .fi-input-wrp {
+    width: 68px !important;
+    min-width: 68px !important;
+    max-width: 68px !important;
+}
+
+input.score-box-input {
+    width: 68px !important;
+    min-width: 68px !important;
+    max-width: 68px !important;
+    padding-left: 0.35rem !important;
+    padding-right: 0.35rem !important;
+    text-align: center !important;
+}

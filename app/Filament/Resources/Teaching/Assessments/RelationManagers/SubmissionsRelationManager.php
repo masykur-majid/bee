@@ -187,12 +187,8 @@ class SubmissionsRelationManager extends RelationManager
 
                 TextInputColumn::make('score')
                     ->label('Skor')
-                    ->width('1%')
-                    ->extraAttributes([
-                        'style' => 'width: 62px; max-width: 62px; margin-right: 12px;',
-                    ])
                     ->extraInputAttributes([
-                        'style' => 'width: 62px !important; max-width: 62px !important; min-width: 0 !important; padding-left: 0.4rem !important; padding-right: 0.4rem !important; text-align: center;',
+                        'class' => 'score-box-input',
                     ])
                     ->updateStateUsing(function (Model $record, $state) {
                         $question = $record->question;
