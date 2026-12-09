@@ -172,6 +172,7 @@ class SubmissionsRelationManager extends RelationManager
 
                                         </span>
                                     </button>
+                                    <div><span class="text-xs ml-1.5">attemps: <strong>'.$record->attempts_used.'/'.$record->question?->max_attempts.'</strong></span></div>
                                 </div>
                             ');
                         }
@@ -295,6 +296,17 @@ class SubmissionsRelationManager extends RelationManager
                     ),
             ])
             ->recordActions([
+                Action::make('reset_attempt')
+                    ->icon(Heroicon::ArrowPath)
+                    ->tooltip('reset attempt')
+                    ->action(function (AssessmentSubmission $record){
+                        $record->update(['attempts_used' => 0]);
+                        Notification::make()
+                            ->title("Kuota percobaan menjawab untuk {$record->user?->name} direset!")
+                            ->success()
+                            ->duration(1500)
+                            ->send();
+                    }),
                 Action::make('full_score')
                     ->tooltip('give full score')
                     ->hiddenLabel()
