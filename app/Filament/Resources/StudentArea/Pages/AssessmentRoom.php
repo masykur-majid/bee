@@ -12,12 +12,9 @@ use Filament\Pages\Page;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Computed;
-use Livewire\WithFileUploads;
 
 class AssessmentRoom extends Page
 {
-    use WithFileUploads;
-
     protected static ?string $slug = 'assessment-room';
 
     protected static bool $shouldRegisterNavigation = false;
@@ -33,7 +30,6 @@ class AssessmentRoom extends Page
     public array $answers = [];
     public array $attemptsUsed = [];
     public array $recordingUrls = [];
-    public array $audioBlobs = [];
     public array $sectionPlays = [];
 
     public int $violationCount = 0;
@@ -65,8 +61,6 @@ class AssessmentRoom extends Page
                 'tab_switches'  => 0,
                 'section_plays' => [],
             ]
-
-            
         );
 
         if (! $this->completion->started_at) {
@@ -109,7 +103,6 @@ class AssessmentRoom extends Page
     {
         $rawUnits = collect();
 
-        // Ambil section milik assessment ini beserta soal aktifnya saja
         $sections = AssessmentSection::where('assessment_id', $this->record->id)
             ->with(['questions' => fn ($q) => $q->where('is_active', true)->orderBy('order_num')])
             ->orderBy('order_num')
@@ -130,7 +123,6 @@ class AssessmentRoom extends Page
             ]);
         }
 
-        // Ambil soal standalone milik assessment ini yang aktif saja
         $standaloneQuestions = AssessmentQuestion::where('assessment_id', $this->record->id)
             ->whereNull('assessment_section_id')
             ->where('is_active', true)
@@ -269,42 +261,13 @@ class AssessmentRoom extends Page
         );
     }
 
-    public function saveRecordedAudio(int $questionId): void
+    /**
+     * Lightweight state sync called after AssessmentAudioUploadController finishes saving the file.
+     */
+    public function syncUploadedAudio(int $questionId, string $url, int $attemptsUsed): void
     {
-        $question = AssessmentQuestion::where('assessment_id', $this->record->id)
-            ->where('is_active', true)
-            ->findOrFail($questionId);
-
-        $blob = $this->audioBlobs[$questionId] ?? null;
-
-        if (! $blob) {
-            return;
-        }
-
-        $submission = AssessmentSubmission::firstOrNew([
-            'user_id'                => auth()->id(),
-            'assessment_question_id' => $questionId,
-        ]);
-
-        $maxAttempts = (int) ($question->max_attempts ?? 3);
-        if ((int) $submission->attempts_used >= $maxAttempts) {
-            return;
-        }
-
-        if ($submission->recording_path && Storage::disk('public')->exists($submission->recording_path)) {
-            Storage::disk('public')->delete($submission->recording_path);
-        }
-
-        $path = $blob->store("assessment-recordings/{$this->record->id}", 'public');
-
-        $submission->recording_path = $path;
-        $submission->attempts_used = (int) $submission->attempts_used + 1;
-        $submission->submitted_at = now();
-        $submission->save();
-
-        $this->attemptsUsed[$questionId] = $submission->attempts_used;
-        $this->recordingUrls[$questionId] = Storage::disk('public')->url($path);
-        unset($this->audioBlobs[$questionId]);
+        $this->recordingUrls[$questionId] = $url;
+        $this->attemptsUsed[$questionId] = $attemptsUsed;
     }
 
     public function recordViolation(string $reason): void
@@ -319,7 +282,6 @@ class AssessmentRoom extends Page
 
     public function submitAssessment(bool $autoSubmitted = false): void
     {
-        // 1. Auto-grade Multiple Choice untuk soal aktif yang baru dikerjakan
         foreach ($this->flatQuestions as $question) {
             $type = $question->type instanceof \BackedEnum ? $question->type->value : (string) $question->type;
 
@@ -337,7 +299,6 @@ class AssessmentRoom extends Page
             }
         }
 
-        // 2. Hitung final_score dari SELURUH soal dalam paket ujian (skor lama + skor susulan)
         $allAssessmentQuestionIds = AssessmentQuestion::where('assessment_id', $this->record->id)
             ->pluck('id');
 

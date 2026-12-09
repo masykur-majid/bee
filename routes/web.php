@@ -2,9 +2,8 @@
 
 // use App\Http\Controllers\WordController;
 
-use App\Http\Controllers\AssessmentController;
+use App\Http\Controllers\AssessmentAudioUploadController;
 use App\Http\Controllers\SpellingController;
-use Filament\Http\Middleware\Authenticate;
 use Illuminate\Support\Facades\Route;
 
 // Route::livewire('/', 'pages::spelling-bee.stage-display'); 
@@ -36,4 +35,9 @@ Route::get('/api/words', [SpellingController::class, 'words'])->name('spelling.w
 //
 Route::get('/preview-halaman', function () {
     return view('filament.pages.gradebyquestion'); 
+});
+
+Route::middleware(['web', 'auth'])->group(function () {
+    Route::post('/assessments/{assessment}/upload-audio', AssessmentAudioUploadController::class)
+        ->name('assessment.upload-audio');
 });

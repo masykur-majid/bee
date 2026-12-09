@@ -10,142 +10,6 @@
         .fi-main {
             padding-top: 1rem !important;
         }
-
-        /* =====================================================================
-           SHARP MINIMALISM OVERRIDE UNTUK RUANG UJIAN (0px RADIUS, FLAT 1.5PX)
-           ===================================================================== */
-        .asmt-room-scope,
-        .asmt-room-scope * {
-            border-radius: 0px !important;
-            box-shadow: none !important;
-        }
-
-        /* Ganti semua border-2 menjadi 1.5px tegas agar seragam dengan admin */
-        .asmt-room-scope .border-2 {
-            border-width: 1.5px !important;
-        }
-
-        /* Tombol kustom (Fullscreen Gate, Mic Gate, Rekam Suara, Navigasi) */
-        .asmt-room-scope button:not(.fi-btn) {
-            border-width: 1.5px !important;
-            transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease !important;
-        }
-
-        /* Input / Textarea jawaban essay siswa */
-        .asmt-room-scope textarea,
-        .asmt-room-scope input[type="text"] {
-            border: 1.5px solid #183153 !important;
-            background-color: #ffffff !important;
-        }
-        .asmt-room-scope textarea:focus,
-        .asmt-room-scope input[type="text"]:focus {
-            outline: none !important;
-            background-color: #fffbeb !important;
-        }
-
-        /* =====================================================================
-           RICH TEXT CONTENT STYLING (PASSAGE & QUESTION PROMPT)
-           ===================================================================== */
-        .asmt-room-scope .asmt-rich-content {
-            line-height: 1.7;
-            font-size: 0.95rem;
-        }
-
-        .asmt-room-scope .asmt-rich-content p {
-            margin-bottom: 0.75rem;
-        }
-        .asmt-room-scope .asmt-rich-content p:last-child {
-            margin-bottom: 0;
-        }
-
-        /* Headings */
-        .asmt-room-scope .asmt-rich-content h1,
-        .asmt-room-scope .asmt-rich-content h2,
-        .asmt-room-scope .asmt-rich-content h3 {
-            font-weight: 800;
-            color: #183153;
-            margin-top: 1rem;
-            margin-bottom: 0.5rem;
-        }
-        .dark .asmt-room-scope .asmt-rich-content h1,
-        .dark .asmt-room-scope .asmt-rich-content h2,
-        .dark .asmt-room-scope .asmt-rich-content h3 {
-            color: #ffd43b;
-        }
-        .asmt-room-scope .asmt-rich-content h1 { font-size: 1.35rem; }
-        .asmt-room-scope .asmt-rich-content h2 { font-size: 1.2rem; }
-        .asmt-room-scope .asmt-rich-content h3 { font-size: 1.05rem; }
-
-        /* Blockquote (Quote) */
-        .asmt-room-scope .asmt-rich-content blockquote {
-            border-left: 4px solid #183153 !important;
-            background-color: #fffbeb;
-            padding: 0.75rem 1rem;
-            margin: 1rem 0;
-            font-style: italic;
-            color: #183153;
-        }
-        .dark .asmt-room-scope .asmt-rich-content blockquote {
-            border-left-color: #ffd43b !important;
-            background-color: #1e293b;
-            color: #f1f5f9;
-        }
-
-        /* Lists (Bullet & Numbered) */
-        .asmt-room-scope .asmt-rich-content ul {
-            list-style-type: disc !important;
-            padding-left: 1.5rem;
-            margin: 0.75rem 0;
-        }
-        .asmt-room-scope .asmt-rich-content ol {
-            list-style-type: decimal !important;
-            padding-left: 1.5rem;
-            margin: 0.75rem 0;
-        }
-        .asmt-room-scope .asmt-rich-content li {
-            margin-bottom: 0.25rem;
-        }
-
-        /* Tables (Garis Tegas & Header) */
-        .asmt-room-scope .asmt-rich-content table {
-            width: 100%;
-            border-collapse: collapse !important;
-            margin: 1rem 0;
-            font-size: 0.875rem;
-        }
-        .asmt-room-scope .asmt-rich-content th,
-        .asmt-room-scope .asmt-rich-content td {
-            border: 1.5px solid #183153 !important;
-            padding: 0.5rem 0.75rem;
-            text-align: left;
-            vertical-align: top;
-        }
-        .dark .asmt-room-scope .asmt-rich-content th,
-        .dark .asmt-room-scope .asmt-rich-content td {
-            border-color: #64748b !important;
-        }
-        .asmt-room-scope .asmt-rich-content th {
-            background-color: #ffd43b;
-            color: #183153;
-            font-weight: 800;
-        }
-        .dark .asmt-room-scope .asmt-rich-content th {
-            background-color: #334155;
-            color: #ffd43b;
-        }
-
-        /* Links & Inline Code */
-        .asmt-room-scope .asmt-rich-content a {
-            color: #2563eb;
-            text-decoration: underline;
-            font-weight: 700;
-        }
-        .asmt-room-scope .asmt-rich-content code {
-            background-color: #e2e8f0;
-            padding: 0.15rem 0.35rem;
-            font-family: monospace;
-            font-size: 0.85em;
-        }
     </style>
 
     @php
@@ -162,6 +26,8 @@
             violationCount: @js($this->violationCount),
             maxViolations: @js($this->maxViolations),
             requiresMic: @js($this->hasAudioQuestions),
+            uploadUrl: @js(route('assessment.upload-audio', $this->record)),
+            csrfToken: @js(csrf_token()),
         })"
         x-on:scroll-to-question.window="
             $nextTick(() => {
@@ -482,7 +348,7 @@
                                 $typeValue = $question->type instanceof \BackedEnum
                                     ? $question->type->value
                                     : (string) $question->type;
-                                $used = $this->attemptsUsed[$qId] ?? 0;
+                                $used = (int) ($this->attemptsUsed[$qId] ?? 0);
                                 $maxAttempts = (int) ($question->max_attempts ?? 3);
                                 $maxDuration = (int) ($question->max_duration_seconds ?? 30);
                                 $qPlaysUsed = (int) ($this->sectionPlays['q_' . $qId] ?? 0);
@@ -587,10 +453,20 @@
                                     </div>
                                 @elseif (in_array($typeValue, ['audio', 'speaking'], true))
                                     {{-- Isolated Audio Recorder per Question --}}
-                                    <div class="mt-4 space-y-4 border-[1.5px] border-[#183153] bg-[#f8fafc] p-4 dark:border-slate-600 dark:bg-slate-900">
+                                    <div
+                                        x-data="{
+                                            localUsed: {{ $used }},
+                                            localAudioUrl: @js($this->recordingUrls[$qId] ?? null),
+                                        }"
+                                        x-on:audio-saved-{{ $qId }}.window="
+                                            localUsed = $event.detail.attemptsUsed;
+                                            localAudioUrl = $event.detail.url;
+                                        "
+                                        class="mt-4 space-y-4 border-[1.5px] border-[#183153] bg-[#f8fafc] p-4 dark:border-slate-600 dark:bg-slate-900"
+                                    >
                                         <div class="flex flex-wrap items-center justify-between gap-2">
                                             <span class="text-xs font-extrabold uppercase tracking-wider text-[#183153] dark:text-slate-200">
-                                                Recording Attempts: {{ $used }} / {{ $maxAttempts }} (Max {{ $maxDuration }}s)
+                                                Recording Attempts: <span x-text="localUsed"></span> / {{ $maxAttempts }} (Max {{ $maxDuration }}s)
                                             </span>
 
                                             <template x-if="isRecording && recordingQuestionId === {{ $qId }}">
@@ -606,11 +482,11 @@
                                                 type="button"
                                                 x-show="!(isRecording && recordingQuestionId === {{ $qId }})"
                                                 x-on:click="startRecording({{ $qId }}, {{ $maxDuration }})"
-                                                x-bind:disabled="isRecording || isListeningPlaying || uploadingQuestions[{{ $qId }}] || {{ $used >= $maxAttempts ? 'true' : 'false' }}"
+                                                x-bind:disabled="isRecording || isListeningPlaying || uploadingQuestions[{{ $qId }}] || localUsed >= {{ $maxAttempts }}"
                                                 class="inline-flex items-center gap-2 border-[1.5px] border-[#183153] bg-[#ff6b6b] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-[#183153] hover:bg-[#ff8787] disabled:cursor-not-allowed disabled:opacity-50"
                                             >
                                                 <x-heroicon-o-microphone class="h-4 w-4" />
-                                                <span>{{ $used >= $maxAttempts ? 'Max Attempts Reached' : 'Start Recording' }}</span>
+                                                <span x-text="localUsed >= {{ $maxAttempts }} ? 'Max Attempts Reached' : 'Start Recording'"></span>
                                             </button>
 
                                             <button
@@ -632,7 +508,7 @@
                                             </span>
                                         </div>
 
-                                        @if (filled($this->recordingUrls[$qId] ?? null))
+                                        <template x-if="localAudioUrl">
                                             <div class="border-[1.5px] border-[#183153] bg-white p-3 dark:border-slate-700 dark:bg-slate-800">
                                                 <p class="mb-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
                                                     Saved Recording:
@@ -640,21 +516,20 @@
                                                 <audio
                                                     controls
                                                     class="w-full"
-                                                    src="{{ $this->recordingUrls[$qId] }}"
+                                                    :src="localAudioUrl"
                                                 ></audio>
                                             </div>
-                                        @endif
+                                        </template>
                                     </div>
                                 @else
                                     {{-- Essay / Short Answer --}}
                                     <div class="mt-4">
                                         <textarea
                                             rows="4"
-                                            wire:model.blur="answers.{{ $qId }}"
                                             wire:change="saveTextAnswer({{ $qId }}, $event.target.value)"
                                             placeholder="Type your answer here..."
                                             class="select-text w-full border-[1.5px] border-[#183153] bg-white p-4 text-sm font-medium text-[#183153] focus:border-[#183153] focus:bg-amber-50/40 focus:ring-0 dark:border-slate-600 dark:bg-slate-900 dark:text-white dark:focus:border-[#ffd43b]"
-                                        ></textarea>
+                                        >{{ $this->answers[$qId] ?? '' }}</textarea>
                                     </div>
                                 @endif
                             </div>
@@ -824,6 +699,8 @@
             violations: config.violationCount,
             maxViolations: config.maxViolations,
             requiresMic: Boolean(config.requiresMic),
+            uploadUrl: config.uploadUrl,
+            csrfToken: config.csrfToken,
             timerInterval: null,
             endTimestamp: null,
             hasAutoSubmitted: false,
@@ -988,16 +865,32 @@
                 if (this.isRecording || this.isListeningPlaying || this.uploadingQuestions[questionId]) return;
 
                 try {
-                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    const stream = await navigator.mediaDevices.getUserMedia({
+                        audio: {
+                            channelCount: 1,
+                            echoCancellation: true,
+                            noiseSuppression: true,
+                            autoGainControl: true,
+                        }
+                    });
+
                     this.micStatus = 'granted';
                     this.audioChunks = [];
                     this.recordingQuestionId = questionId;
                     this.recordElapsed = 0;
 
-                    this.mediaRecorder = new MediaRecorder(stream);
+                    const mimeType = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4']
+                        .find((t) => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(t)) || '';
+
+                    this.mediaRecorder = new MediaRecorder(stream, {
+                        audioBitsPerSecond: 32000,
+                        ...(mimeType ? { mimeType } : {}),
+                    });
+
+                    const actualMime = this.mediaRecorder.mimeType || mimeType || 'audio/webm';
 
                     this.mediaRecorder.ondataavailable = (event) => {
-                        if (event.data.size > 0) {
+                        if (event.data && event.data.size > 0) {
                             this.audioChunks.push(event.data);
                         }
                     };
@@ -1005,7 +898,8 @@
                     this.mediaRecorder.onstop = () => {
                         stream.getTracks().forEach((track) => track.stop());
                         const targetQuestionId = this.recordingQuestionId;
-                        const blob = new Blob(this.audioChunks, { type: 'audio/webm' });
+                        const blob = new Blob(this.audioChunks, { type: actualMime });
+                        this.audioChunks = [];
 
                         this.isRecording = false;
                         this.recordingQuestionId = null;
@@ -1039,22 +933,44 @@
                 }
             },
 
-            uploadAudioBlob(questionId, blob) {
-                this.uploadingQuestions[questionId] = true;
+            async uploadAudioBlob(questionId, blob) {
+                this.uploadingQuestions = { ...this.uploadingQuestions, [questionId]: true };
 
-                this.$wire.upload(
-                    'audioBlobs.' + questionId,
-                    blob,
-                    () => {
-                        this.$wire.saveRecordedAudio(questionId).finally(() => {
-                            this.uploadingQuestions[questionId] = false;
-                        });
-                    },
-                    () => {
-                        this.uploadingQuestions[questionId] = false;
-                        alert('Failed to upload audio recording. Please try again.');
+                try {
+                    const ext = blob.type.includes('mp4') ? 'm4a' : 'webm';
+                    const formData = new FormData();
+                    formData.append('audio', blob, `q_${questionId}.${ext}`);
+                    formData.append('question_id', questionId);
+
+                    const token = document.querySelector('meta[name="csrf-token"]')?.content || this.csrfToken;
+
+                    const response = await fetch(this.uploadUrl, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRF-TOKEN': token,
+                            'Accept': 'application/json',
+                        },
+                        body: formData,
+                    });
+
+                    const data = await response.json();
+
+                    if (!response.ok) {
+                        throw new Error(data?.message || 'Upload failed');
                     }
-                );
+
+                    // Update local UI immediately
+                    window.dispatchEvent(new CustomEvent(`audio-saved-${questionId}`, {
+                        detail: { url: data.url, attemptsUsed: data.attempts_used }
+                    }));
+
+                    // Sync Livewire state so Question Navigator turns green cleanly
+                    await this.$wire.syncUploadedAudio(questionId, data.url, data.attempts_used);
+                } catch (e) {
+                    alert(e?.message || 'Failed to upload audio recording. Please try again.');
+                } finally {
+                    this.uploadingQuestions = { ...this.uploadingQuestions, [questionId]: false };
+                }
             }
         }));
     </script>
