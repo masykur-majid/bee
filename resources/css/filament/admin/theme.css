@@ -298,3 +298,8 @@ input.score-box-input {
     padding-right: 0.35rem !important;
     text-align: center !important;
 }
+
+.text-desc-sm .fi-ta-text-description {
+    font-size: 0.70rem !important; /* 12px (text-xs) */
+    line-height: 1rem !important;
+}

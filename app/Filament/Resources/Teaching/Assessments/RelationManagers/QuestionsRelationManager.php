@@ -41,6 +41,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\HtmlString;
 use Override;
 use PhpParser\Node\Stmt\Foreach_;
 
@@ -114,7 +115,10 @@ class QuestionsRelationManager extends RelationManager
                 TextColumn::make('prompt')
                     ->label('Butir Soal')
                     ->html()
-                    ->limit(80),
+                    ->size('sm')
+                    ->wrap()
+                    ->description(fn($record) => new HtmlString('Answer:  <b>'.$record->correct_answer.'</b>'))
+                    ->extraAttributes(['class' => 'text-desc-sm']),
 
                 TextColumn::make('max_score')
                     ->label('Poin')
