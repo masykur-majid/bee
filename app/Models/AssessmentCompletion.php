@@ -142,11 +142,14 @@ class AssessmentCompletion extends Model
     {
         $this->resetActiveSectionPlays();
 
+        
+
         $this->update([
             'status'       => 'in_progress',
             'started_at'   => null,
             'completed_at' => null,
             'final_score'  => null,
+            'tab_switches' => 2,
         ]);
     }
 
