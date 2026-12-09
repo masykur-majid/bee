@@ -65,7 +65,16 @@ class AssessmentRoom extends Page
                 'tab_switches'  => 0,
                 'section_plays' => [],
             ]
+
+            
         );
+
+        if (! $this->completion->started_at) {
+            $this->completion->update([
+                'started_at' => now(),
+                'status'     => 'in_progress',
+            ]);
+        }
 
         if ($this->completion->status === 'completed') {
             $this->redirect(AssessmentLobby::getUrl(), navigate: true);
@@ -166,7 +175,8 @@ class AssessmentRoom extends Page
     #[Computed]
     public function remainingSeconds(): int
     {
-        $endsAt = $this->completion->started_at?->copy()->addMinutes((int) $this->record->duration_minutes);
+        $startedAt = $this->completion->started_at ?? now();
+        $endsAt = $startedAt->copy()->addMinutes((int) $this->record->duration_minutes);
 
         if ($this->record->ends_at && $this->record->ends_at->lt($endsAt)) {
             $endsAt = $this->record->ends_at;
