@@ -135,7 +135,7 @@ class AssessmentCompletion extends Model
     }
 
     /**
-     * 2. Reset & Open: Buka kembali akses ujian dengan timer penuh dari awal (started_at = now()).
+     * 2. Reset & Open: Buka kembali akses ujian dengan timer penuh dari awal.
      *    Jawaban & skor lama tetap dipertahankan; jatah putar audio section aktif di-reset.
      */
     public function resetAndOpen(): void
@@ -144,7 +144,7 @@ class AssessmentCompletion extends Model
 
         $this->update([
             'status'       => 'in_progress',
-            'started_at'   => now(),
+            'started_at'   => null,
             'completed_at' => null,
             'final_score'  => null,
         ]);
