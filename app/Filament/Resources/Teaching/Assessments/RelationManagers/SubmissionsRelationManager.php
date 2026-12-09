@@ -144,20 +144,18 @@ class SubmissionsRelationManager extends RelationManager
                             $pauseIcon = svg('heroicon-s-pause', 'h-3.5 w-3.5')->toHtml();
 
                             return new HtmlString('
-                                <div class="text-right">
-                                    <span class="shrink-0 text-xs text-gray-600 dark:text-gray-400">
-                                        attempts: <strong>' . $record->attempts_used . '/' . $record->question?->max_attempts . '</strong>
-                                    </span>
-                                </div>
-                                <div onclick="event.stopPropagation()" class="flex items-center gap-2">
+                                <div onclick="event.stopPropagation()" class="flex flex-nowrap items-center gap-2">
                                     <audio
                                         controls
                                         controlsList="nodownload noplaybackrate"
-                                        preload="metadata"
+                                        preload="none"
                                         src="' . e($url) . '"
-                                        class="h-8 w-56 max-w-full"
+                                        onloadedmetadata="if(this.duration === Infinity || isNaN(this.duration)){ this.currentTime = 1e101; this.ontimeupdate = function(){ this.ontimeupdate = null; this.currentTime = 0; }; }"
+                                        class="h-8 w-44 shrink-0"
                                     ></audio>
-                                    
+                                    <span class="whitespace-nowrap text-xs text-gray-600 dark:text-gray-400">
+                                        attempts: <strong>' . $record->attempts_used . '/' . $record->question?->max_attempts . '</strong>
+                                    </span>
                                 </div>
                             ');
                         }
