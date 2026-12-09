@@ -91,6 +91,11 @@ class QuestionsRelationManager extends RelationManager
             ->defaultSort('order_num', 'asc')
             ->searchable(false)
             ->columns([
+                 ToggleColumn::make('is_active')
+                    ->label('Active')
+                    ->onColor('info')
+                    ->extraAttributes(['class' => 'fi-toggle-sm']),
+
                 TextColumn::make('order_num')
                     ->label('No.')
                     ->sortable()
@@ -114,10 +119,6 @@ class QuestionsRelationManager extends RelationManager
                 TextColumn::make('max_score')
                     ->label('Poin')
                     ->numeric(),
-                
-                ToggleColumn::make('is_active')
-                    ->label('Aktif')
-                    ->onColor('info'),
             ])
             ->headerActions([
                 // 1. Tambah Soal Standalone -> otomatis bungkus dalam AssessmentSection (title = null)

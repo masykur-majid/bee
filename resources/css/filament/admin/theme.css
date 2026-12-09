@@ -267,3 +267,10 @@ th.fi-ta-empty-header {
 .fi-btn-color-danger svg {
     color: #0f172a !important;
 }
+
+/* Works whether .fi-toggle-sm is on the toggle itself OR its wrapper */
+.fi-toggle.fi-toggle-sm,
+.fi-toggle-sm .fi-toggle {
+    transform: scale(0.8) !important;
+    transform-origin: left center !important;
+}
