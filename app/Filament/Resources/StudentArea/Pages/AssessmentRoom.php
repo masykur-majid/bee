@@ -166,7 +166,7 @@ class AssessmentRoom extends Page
     #[Computed]
     public function remainingSeconds(): int
     {
-        $endsAt = $this->completion->started_at->copy()->addMinutes((int) $this->record->duration_minutes);
+        $endsAt = $this->completion->started_at?->copy()->addMinutes((int) $this->record->duration_minutes);
 
         if ($this->record->ends_at && $this->record->ends_at->lt($endsAt)) {
             $endsAt = $this->record->ends_at;
