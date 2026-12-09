@@ -144,35 +144,20 @@ class SubmissionsRelationManager extends RelationManager
                             $pauseIcon = svg('heroicon-s-pause', 'h-3.5 w-3.5')->toHtml();
 
                             return new HtmlString('
-                                <div
-                                    x-data="{ playing: false }"
-                                    onclick="event.stopPropagation()"
-                                    class="inline-flex items-center"
-                                >
+                                <div class="text-right">
+                                    <span class="shrink-0 text-xs text-gray-600 dark:text-gray-400">
+                                        attempts: <strong>' . $record->attempts_used . '/' . $record->question?->max_attempts . '</strong>
+                                    </span>
+                                </div>
+                                <div onclick="event.stopPropagation()" class="flex items-center gap-2">
                                     <audio
-                                        x-ref="player"
-                                        preload="none"
+                                        controls
+                                        controlsList="nodownload noplaybackrate"
+                                        preload="metadata"
                                         src="' . e($url) . '"
-                                        x-on:play="playing = true"
-                                        x-on:pause="playing = false"
-                                        x-on:ended="playing = false"
+                                        class="h-8 w-56 max-w-full"
                                     ></audio>
-
-                                    <button
-                                        type="button"
-                                        x-on:click="playing ? $refs.player.pause() : $refs.player.play()"
-                                        class="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
-                                    >
-                                        <span x-show="!playing" class="inline-flex items-center gap-1">
-                                            ' . $playIcon . '
-
-                                        </span>
-                                        <span x-show="playing" x-cloak class="inline-flex items-center gap-1">
-                                            ' . $pauseIcon . '
-
-                                        </span>
-                                    </button>
-                                    <div><span class="text-xs ml-1.5">attemps: <strong>'.$record->attempts_used.'/'.$record->question?->max_attempts.'</strong></span></div>
+                                    
                                 </div>
                             ');
                         }
