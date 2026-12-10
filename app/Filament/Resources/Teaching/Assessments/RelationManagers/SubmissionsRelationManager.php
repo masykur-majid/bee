@@ -145,95 +145,95 @@ class SubmissionsRelationManager extends RelationManager
 
                             return new HtmlString('
                                 <div
-                                    x-data="{
-                                        playing: false,
-                                        unsupported: false,
-                                        current: 0,
-                                        duration: 0,
-                                        fmt(s) {
-                                            if (!isFinite(s) || isNaN(s) || s <= 0) return \'0:00\';
-                                            const m = Math.floor(s / 60);
-                                            const sec = Math.floor(s % 60);
-                                            return m + \':\' + String(sec).padStart(2, \'0\');
-                                        },
-                                        toggle() {
-                                            const audio = this.$refs.player;
-                                            if (this.playing) {
-                                                audio.pause();
-                                            } else {
-                                                audio.play().catch(() => { this.unsupported = true; });
-                                            }
-                                        },
-                                        seek(e) {
-                                            const audio = this.$refs.player;
-                                            if (!isFinite(audio.duration) || audio.duration <= 0) return;
-                                            const rect = e.currentTarget.getBoundingClientRect();
-                                            const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-                                            audio.currentTime = ratio * audio.duration;
-                                        }
-                                    }"
-                                    onclick="event.stopPropagation()"
-                                    class="flex flex-nowrap items-center gap-2.5"
-                                >
-                                    <audio
-                                        x-ref="player"
-                                        preload="none"
-                                        src="' . e($url) . '"
-                                        x-on:error="unsupported = true; playing = false"
-                                        x-on:loadedmetadata="
-                                            if ($el.duration === Infinity || isNaN($el.duration)) {
-                                                $el.currentTime = 1e101;
-                                                $el.ontimeupdate = () => { $el.ontimeupdate = null; duration = $el.duration || 0; $el.currentTime = 0; };
-                                            } else {
-                                                duration = $el.duration || 0;
-                                            }
-                                        "
-                                        x-on:durationchange="if (isFinite($el.duration)) duration = $el.duration"
-                                        x-on:timeupdate="current = $el.currentTime || 0; if (isFinite($el.duration) && $el.duration > 0) duration = $el.duration"
-                                        x-on:play="playing = true"
-                                        x-on:pause="playing = false"
-                                        x-on:ended="playing = false; current = 0"
-                                    ></audio>
+    x-data="{
+        playing: false,
+        unsupported: false,
+        current: 0,
+        duration: 0,
+        fmt(s) {
+            if (!isFinite(s) || isNaN(s) || s <= 0) return \'0:00\';
+            const m = Math.floor(s / 60);
+            const sec = Math.floor(s % 60);
+            return m + \':\' + String(sec).padStart(2, \'0\');
+        },
+        toggle() {
+            const audio = this.$refs.player;
+            if (this.playing) {
+                audio.pause();
+            } else {
+                audio.play().catch(() => { this.unsupported = true; });
+            }
+        },
+        seek(e) {
+            const audio = this.$refs.player;
+            if (!isFinite(audio.duration) || audio.duration <= 0) return;
+            const rect = e.currentTarget.getBoundingClientRect();
+            const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+            audio.currentTime = ratio * audio.duration;
+        }
+    }"
+    onclick="event.stopPropagation()"
+    class="flex flex-nowrap items-center gap-2.5"
+>
+    <audio
+        x-ref="player"
+        preload="none"
+        src="' . e($url) . '"
+        x-on:error="unsupported = true; playing = false"
+        x-on:loadedmetadata="
+            if ($el.duration === Infinity || isNaN($el.duration)) {
+                $el.currentTime = 1e101;
+                $el.ontimeupdate = () => { $el.ontimeupdate = null; duration = $el.duration || 0; $el.currentTime = 0; };
+            } else {
+                duration = $el.duration || 0;
+            }
+        "
+        x-on:durationchange="if (isFinite($el.duration)) duration = $el.duration"
+        x-on:timeupdate="current = $el.currentTime || 0; if (isFinite($el.duration) && $el.duration > 0) duration = $el.duration"
+        x-on:play="playing = true"
+        x-on:pause="playing = false"
+        x-on:ended="playing = false; current = 0"
+    ></audio>
 
-                                    <template x-if="!unsupported">
-                                        <div class="inline-flex h-8 w-48 shrink-0 items-center gap-2 rounded-full border border-gray-300 bg-gray-100 px-2.5 dark:border-gray-600 dark:bg-gray-800">
-                                            <button
-                                                type="button"
-                                                x-on:click="toggle()"
-                                                class="flex h-5 w-5 shrink-0 items-center justify-center text-gray-800 hover:text-amber-600 dark:text-gray-100"
-                                            >
-                                                <svg x-show="!playing" class="h-4 w-4 fill-current" viewBox="0 0 20 20"><path d="M6.3 2.84A1.5 1.5 0 0 0 4 4.11v11.78a1.5 1.5 0 0 0 2.3 1.27l9.344-5.891a1.5 1.5 0 0 0 0-2.538L6.3 2.841Z"/></svg>
-                                                <svg x-show="playing" x-cloak class="h-4 w-4 fill-current" viewBox="0 0 20 20"><path d="M5.75 3a.75.75 0 0 0-.75.75v12.5c0 .414.336.75.75.75h1.5a.75.75 0 0 0 .75-.75V3.75A.75.75 0 0 0 7.25 3h-1.5ZM12.75 3a.75.75 0 0 0-.75.75v12.5c0 .414.336.75.75.75h1.5a.75.75 0 0 0 .75-.75V3.75a.75.75 0 0 0-.75-.75h-1.5Z"/></svg>
-                                            </button>
+    <template x-if="!unsupported">
+        <div class="inline-flex h-8 w-48 shrink-0 items-center gap-2 rounded-full border border-gray-300 bg-gray-100 px-2.5 dark:border-gray-600 dark:bg-gray-800">
+            <button
+                type="button"
+                x-on:click="toggle()"
+                class="flex h-5 w-5 shrink-0 items-center justify-center text-gray-800 hover:text-amber-600 dark:text-gray-100"
+            >
+                <svg x-show="!playing" class="h-4 w-4 fill-current" viewBox="0 0 20 20"><path d="M6.3 2.84A1.5 1.5 0 0 0 4 4.11v11.78a1.5 1.5 0 0 0 2.3 1.27l9.344-5.891a1.5 1.5 0 0 0 0-2.538L6.3 2.841Z"/></svg>
+                <svg x-show="playing" x-cloak class="h-4 w-4 fill-current" viewBox="0 0 20 20"><path d="M5.75 3a.75.75 0 0 0-.75.75v12.5c0 .414.336.75.75.75h1.5a.75.75 0 0 0 .75-.75V3.75A.75.75 0 0 0 7.25 3h-1.5ZM12.75 3a.75.75 0 0 0-.75.75v12.5c0 .414.336.75.75.75h1.5a.75.75 0 0 0 .75-.75V3.75a.75.75 0 0 0-.75-.75h-1.5Z"/></svg>
+            </button>
 
-                                            <span class="shrink-0 font-mono text-[11px] font-semibold text-gray-700 dark:text-gray-200" x-text="fmt(current) + (duration > 0 ? \' / \' + fmt(duration) : \'\')"></span>
+            <span class="shrink-0 font-mono text-[11px] font-semibold text-gray-700 dark:text-gray-200" x-text="fmt(current) + (duration > 0 ? \' / \' + fmt(duration) : \'\')"></span>
 
-                                            <div
-                                                x-on:click="seek($event)"
-                                                class="relative h-1.5 flex-1 cursor-pointer overflow-hidden rounded-full bg-gray-300 dark:bg-gray-600"
-                                            >
-                                                <div
-                                                    class="h-full bg-amber-400 transition-all duration-100"
-                                                    :style="\'width: \' + (duration > 0 ? Math.min(100, (current / duration) * 100) : (playing ? 100 : 0)) + \'%\'"
-                                                ></div>
-                                            </div>
-                                        </div>
-                                    </template>
+            <div
+                x-on:click="seek($event)"
+                class="relative h-1.5 flex-1 cursor-pointer overflow-hidden rounded-full bg-gray-300 dark:bg-gray-600"
+            >
+                <div
+                    class="h-full bg-amber-400 transition-all duration-100"
+                    :style="\'width: \' + (duration > 0 ? Math.min(100, (current / duration) * 100) : (playing ? 100 : 0)) + \'%\'"
+                ></div>
+            </div>
+        </div>
+    </template>
 
-                                    <template x-if="unsupported">
-                                        <a
-                                            href="' . e($url) . '"
-                                            download
-                                            class="inline-flex h-8 w-48 shrink-0 items-center justify-center rounded-full border border-amber-400 bg-amber-50 px-3 text-[11px] font-semibold text-amber-800 hover:bg-amber-100"
-                                        >
-                                            WebM Audio (Download)
-                                        </a>
-                                    </template>
+    <template x-if="unsupported">
+        <a
+            href="' . e($url) . '"
+            download
+            class="inline-flex h-8 w-48 shrink-0 items-center justify-center rounded-full border border-amber-400 bg-amber-50 px-3 text-[11px] font-semibold text-amber-800 hover:bg-amber-100"
+        >
+            WebM Audio (Download)
+        </a>
+    </template>
 
-                                    <span class="whitespace-nowrap text-xs text-gray-600 dark:text-gray-400">
-                                        attempts: <strong>' . $record->attempts_used . '/' . $record->question?->max_attempts . '</strong>
-                                    </span>
-                                </div>
+    <span class="whitespace-nowrap text-xs text-gray-600 dark:text-gray-400">
+        attempts: <strong>' . $record->attempts_used . '/' . $record->question?->max_attempts . '</strong>
+    </span>
+</div>
                             ');
                         }
 

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\StudentArea\Pages;
 
 use App\Enums\QuestionType;
+use App\Filament\Resources\StudentArea\Pages\AssessmentLobby;
 use App\Models\Assessment;
 use App\Models\AssessmentCompletion;
 use App\Models\AssessmentQuestion;
@@ -12,6 +13,7 @@ use Filament\Pages\Page;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Renderless;
 
 class AssessmentRoom extends Page
 {
@@ -98,7 +100,7 @@ class AssessmentRoom extends Page
     /**
      * Build ordered Page Units (hanya merender section yang memiliki minimal 1 soal aktif).
      */
-    #[Computed]
+    #[Computed(persist: true, seconds: 3600)]
     public function pageUnits(): Collection
     {
         $rawUnits = collect();
@@ -205,6 +207,7 @@ class AssessmentRoom extends Page
     /**
      * Server-enforced play counter for Section Audio & Standalone Question Audio
      */
+    #[Renderless]
     public function consumeAudioPlay(string $scope, int $targetId): array
     {
         $this->completion->refresh();
@@ -270,6 +273,7 @@ class AssessmentRoom extends Page
         $this->attemptsUsed[$questionId] = $attemptsUsed;
     }
 
+    #[Renderless]
     public function recordViolation(string $reason): void
     {
         $this->completion->increment('tab_switches');

@@ -37,47 +37,63 @@ class AssessmentAudioUploadController extends Controller
             ->where('is_active', true)
             ->firstOrFail();
 
-        $result = DB::transaction(function () use ($request, $assessment, $question, $userId) {
-            $submission = AssessmentSubmission::where('user_id', $userId)
-                ->where('assessment_question_id', $question->id)
-                ->lockForUpdate()
-                ->first();
+        $maxAttempts = (int) ($question->max_attempts ?? 3);
 
-            if (! $submission) {
-                $submission = new AssessmentSubmission([
-                    'user_id'                => $userId,
-                    'assessment_question_id' => $question->id,
-                    'attempts_used'          => 0,
-                ]);
-            }
+        // Pastikan baris submission sudah ada, supaya lockForUpdate benar-benar mengunci baris
+        AssessmentSubmission::firstOrCreate(
+            [
+                'user_id'                => $userId,
+                'assessment_question_id' => $question->id,
+            ],
+            ['attempts_used' => 0]
+        );
 
-            $maxAttempts = (int) ($question->max_attempts ?? 3);
-            if ((int) $submission->attempts_used >= $maxAttempts) {
-                return null;
-            }
+        // Simpan file di luar transaksi, agar kunci database tidak tertahan saat menulis file
+        $path = $request->file('audio')->store("assessment-recordings/{$assessment->id}", 'public');
 
-            $oldPath = $submission->recording_path;
-            $path = $request->file('audio')->store("assessment-recordings/{$assessment->id}", 'public');
+        try {
+            $result = DB::transaction(function () use ($question, $userId, $maxAttempts, $path) {
+                $submission = AssessmentSubmission::where('user_id', $userId)
+                    ->where('assessment_question_id', $question->id)
+                    ->lockForUpdate()
+                    ->first();
 
-            $submission->recording_path = $path;
-            $submission->attempts_used = (int) $submission->attempts_used + 1;
-            $submission->submitted_at = now();
-            $submission->save();
+                if ((int) $submission->attempts_used >= $maxAttempts) {
+                    return null;
+                }
 
-            if ($oldPath && Storage::disk('public')->exists($oldPath)) {
-                Storage::disk('public')->delete($oldPath);
-            }
+                $oldPath = $submission->recording_path;
 
-            return [
-                'url'           => Storage::disk('public')->url($path),
-                'attempts_used' => $submission->attempts_used,
-            ];
-        });
+                $submission->recording_path = $path;
+                $submission->attempts_used = (int) $submission->attempts_used + 1;
+                $submission->submitted_at = now();
+                $submission->save();
+
+                return [
+                    'old_path'      => $oldPath,
+                    'attempts_used' => $submission->attempts_used,
+                ];
+            });
+        } catch (\Throwable $e) {
+            Storage::disk('public')->delete($path);
+            throw $e;
+        }
 
         if (! $result) {
+            // Kesempatan habis: buang file yang terlanjur disimpan
+            Storage::disk('public')->delete($path);
+
             return response()->json(['message' => 'Maximum recording attempts reached.'], 422);
         }
 
-        return response()->json($result);
+        // Hapus rekaman lama setelah transaksi selesai
+        if ($result['old_path'] && Storage::disk('public')->exists($result['old_path'])) {
+            Storage::disk('public')->delete($result['old_path']);
+        }
+
+        return response()->json([
+            'url'           => Storage::disk('public')->url($path),
+            'attempts_used' => $result['attempts_used'],
+        ]);
     }
 }

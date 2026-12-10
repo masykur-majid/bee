@@ -41,3 +41,19 @@ Route::middleware(['web', 'auth'])->group(function () {
     Route::post('/assessments/{assessment}/upload-audio', AssessmentAudioUploadController::class)
         ->name('assessment.upload-audio');
 });
+
+// // HANYA UNTUK LOAD TEST LOKAL — hapus setelah selesai
+// if (app()->environment('local')) {
+//     Route::get('/_loadtest/login/{email}', function (string $email) {
+//         abort_unless(str_ends_with($email, '@example.test'), 403);
+
+//         $user = \App\Models\User::where('email', $email)->firstOrFail();
+//         auth()->login($user);
+//         request()->session()->regenerate();
+
+//         return response()->json([
+//             'csrf'       => csrf_token(),
+//             'upload_url' => route('assessment.upload-audio', request('assessment')),
+//         ]);
+//     });
+// }

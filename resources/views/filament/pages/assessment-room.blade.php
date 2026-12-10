@@ -136,7 +136,7 @@
                 <div class="border-[1.5px] border-[#183153] bg-[#f8fafc] px-3 py-1.5 text-xs font-bold text-[#183153] dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200">
                     Tab Warnings:
                     <span class="font-extrabold" :class="violations > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-[#183153] dark:text-[#ffd43b]'">
-                        {{ min($this->violationCount, $maxWarnings) }} / {{ $maxWarnings }}
+                        <span x-text="Math.min(violations, {{ $maxWarnings }}) + ' / {{ $maxWarnings }}'"></span>
                     </span>
                 </div>
             </div>
@@ -949,13 +949,21 @@
             },
 
             stopRecording() {
-                if (this.mediaRecorder && this.isRecording) {
+                if (this.recordTimer) {
+                    clearInterval(this.recordTimer);
+                    this.recordTimer = null;
+                }
+                if (this.mediaRecorder && this.mediaRecorder.state !== 'inactive') {
                     this.mediaRecorder.stop();
                 }
             },
 
             async uploadAudioBlob(questionId, blob) {
                 this.uploadingQuestions = { ...this.uploadingQuestions, [questionId]: true };
+
+                const controller = new AbortController();
+                const timeout = setTimeout(() => controller.abort(), 45000);
+                let data = null;
 
                 try {
                     const ext = blob.type.includes('mp4') ? 'm4a' : 'webm';
@@ -972,27 +980,42 @@
                             'Accept': 'application/json',
                         },
                         body: formData,
+                        signal: controller.signal,
                     });
 
-                    const data = await response.json();
-
-                    if (!response.ok) {
-                        throw new Error(data?.message || 'Upload failed');
+                    try {
+                        data = await response.json();
+                    } catch (_) {
+                        data = null;
                     }
 
-                    // Update local UI immediately
+                    if (!response.ok) {
+                        if (response.status === 419) throw new Error('Your session has expired. Please refresh the page.');
+                        if (response.status === 413) throw new Error('The recording file is too large.');
+                        throw new Error(data?.message || `Upload failed (HTTP ${response.status}).`);
+                    }
+
+                    if (!data?.url) {
+                        throw new Error('Unexpected server response. Please try again.');
+                    }
+
+                    // Update tampilan lokal langsung
                     window.dispatchEvent(new CustomEvent(`audio-saved-${questionId}`, {
                         detail: { url: data.url, attemptsUsed: data.attempts_used }
                     }));
-
-                    // Sync Livewire state so Question Navigator turns green cleanly
-                    await this.$wire.syncUploadedAudio(questionId, data.url, data.attempts_used);
                 } catch (e) {
-                    alert(e?.message || 'Failed to upload audio recording. Please try again.');
+                    alert(e?.name === 'AbortError'
+                        ? 'Upload timed out. Please check your connection and try recording again.'
+                        : (e?.message || 'Failed to upload audio recording. Please try again.'));
+                    return;
                 } finally {
+                    clearTimeout(timeout);
                     this.uploadingQuestions = { ...this.uploadingQuestions, [questionId]: false };
                 }
-            }
+
+                // Sinkronisasi Livewire di belakang layar, tidak mengunci siswa
+                this.$wire.syncUploadedAudio(questionId, data.url, data.attempts_used).catch(() => {});
+            },
         }));
     </script>
     @endscript
