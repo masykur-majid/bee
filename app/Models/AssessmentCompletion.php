@@ -192,13 +192,13 @@ class AssessmentCompletion extends Model
 
 
     // reset question attempt in bulk action
-    public static function resetQuestionAttemptsBulk(Collection $records, bool $clearAnswers = false): int
+    public static function resetQuestionAttemptsBulk(Collection $records, string $resetMode = 'attempts_only'): int
     {
         if ($records->isEmpty()){
             return 0;
         }
 
-        DB::transaction(function() use ($records, $clearAnswers){
+        DB::transaction(function() use ($records, $resetMode){
             //ambil semua ID
             $assessmentIds = $records->pluck('assessment_id')->unique();
             $questionIds = AssessmentQuestion::whereIn('assessment_id', $assessmentIds)->pluck('id');
@@ -209,14 +209,25 @@ class AssessmentCompletion extends Model
             $query = AssessmentSubmission::whereIn('user_id', $userIds)
                         ->whereIn('assessment_question_id', $questionIds);
             
-            if($clearAnswers){
-                //hapus rekaman
+            if($resetMode === 'delete_answers'){
                 $submissions = $query->get();
                 foreach($submissions as $submission){
                     if($submission->recording_path && Storage::disk('public')->exists($submission->recording_path)){
                         Storage::disk('public')->delete($submission->recording_path);
                     }
                     $query->delete();
+                }
+            }
+            elseif($resetMode === 'delete_recording'){
+                $submissions = (clone $query)->whereNotNull('recording_path')->get();
+                foreach($submissions as $submission){
+                    if(Storage::disk('public')->exists($submission->recording_path)){
+                        Storage::disk('public')->delete($submission->recording_path);
+                    }
+                    $query->update([
+                        'recording_path' => null,
+                        'attempts_used' => 0,
+                    ]);
                 }
             }
             else{

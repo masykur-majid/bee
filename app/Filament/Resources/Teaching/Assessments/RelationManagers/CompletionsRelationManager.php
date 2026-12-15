@@ -12,6 +12,7 @@ use App\Models\Student;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Actions\CreateAction;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
@@ -179,15 +180,20 @@ class CompletionsRelationManager extends RelationManager
                     ->modalHeading('Reset Attempt Semua Soal untuk Siswa Terpilih?')
                     ->modalDescription('Jatah percobaan (max_attempts) pada seluruh soal di paket kuis ini akan dikembalikan ke 0 untuk semua siswa yang dicentang.')
                     ->schema([
-                        Toggle::make('clear_answers')
-                            ->label('Sekalian hapus jawaban & rekaman audio lama')
-                            ->helperText('Jika dimatikan, jawaban lama tetap ada namun siswa bisa mencoba ulang semua soal.')
-                            ->default(false),
+                        Radio::make('reset_options')
+                            ->label('Opsi Penghapusan Data')
+                            ->options([
+                                'attempts_only'    => 'Reset attempt saja (pertahankan jawaban & rekaman audio)',
+                                'delete_recording' => 'Reset attempt & hapus recording audio saja (jawaban teks tetap ada)',
+                                'delete_answers'   => 'Reset attempt & hapus semua jawaban (beserta rekaman audio)',
+                            ])
+                            ->default('attempts_only')
+                            ->required(),
                     ])
                     ->action(function (Collection $records, array $data) {
                         $count = AssessmentCompletion::resetQuestionAttemptsBulk(
                             records: $records,
-                            clearAnswers: $data['clear_answers'] ?? false
+                            resetMode: $data['reset_options']
                         );
 
                         Notification::make()
