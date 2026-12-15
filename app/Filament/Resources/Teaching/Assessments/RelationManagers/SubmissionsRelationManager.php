@@ -345,15 +345,20 @@ class SubmissionsRelationManager extends RelationManager
                     ),
 
                 // 4. Status Penilaian
-                TernaryFilter::make('ungraded')
+                SelectFilter::make('grading_status')
                     ->label('Status Penilaian')
                     ->placeholder('Semua Jawaban')
-                    ->trueLabel('Sudah Dinilai')
-                    ->falseLabel('Belum Dinilai')
-                    ->queries(
-                        true: fn (Builder $query): Builder => $query->whereNotNull('score'),
-                        false: fn (Builder $query): Builder => $query->whereNull('score'),
-                    ),
+                    ->options([
+                        'graded'   => 'Sudah Dinilai',
+                        'ungraded' => 'Belum Dinilai',
+                    ])
+                    ->query(function (Builder $query, array $data): Builder {
+                        return match ($data['value'] ?? null) {
+                            'graded'   => $query->whereNotNull('score'),
+                            'ungraded' => $query->whereNull('score'),
+                            default    => $query, // Menampilkan SEMUA data (baik yang sudah maupun belum dinilai)
+                        };
+                    }),
             ])
             ->recordActions([
                 Action::make('reset_attempt')
