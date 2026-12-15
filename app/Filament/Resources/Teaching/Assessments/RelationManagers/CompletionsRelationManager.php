@@ -2,30 +2,21 @@
 
 namespace App\Filament\Resources\Teaching\Assessments\RelationManagers;
 
-use App\Enums\AssessmentStatus;
-use App\Filament\Resources\Teaching\Assessments\AssessmentResource;
+use App\Filament\Exports\AssessmentCompletionExporter;
 use App\Filament\Resources\Teaching\Assessments\Pages\ViewAssessment;
 use App\Models\AssessmentCompletion;
-use App\Models\AssessmentSubmission;
-use App\Models\ClassGroup;
-use App\Models\Student;
-use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
-use Filament\Actions\CreateAction;
-use Filament\Forms\Components\CheckboxList;
+use Filament\Actions\ExportAction;
+use Filament\Actions\ExportBulkAction;
+use Filament\Actions\Exports\Enums\ExportFormat;
 use Filament\Forms\Components\Radio;
-use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
-use Filament\Resources\Pages\ViewRecord;
 use Filament\Resources\RelationManagers\RelationManager;
-use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Override;
 
 class CompletionsRelationManager extends RelationManager
@@ -43,6 +34,22 @@ class CompletionsRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table
+            ->headerActions([
+               ExportAction::make()
+                ->exporter(AssessmentCompletionExporter::class)
+                ->columnMapping(false)
+                ->formats([
+                    ExportFormat::Xlsx,
+                    ExportFormat::Csv,
+                ])
+                ->fileName(fn (): string => Str::slug($this->getOwnerRecord()->title))
+                ->modalHeading(fn (): string => 'Export Hasil: ' . $this->getOwnerRecord()->title)
+                ->modalDescription('Sistem akan menyiapkan file rekap nilai siswa dalam format Excel (.xlsx) dan CSV. File siap diunduh melalui ikon notifikasi di pojok kanan atas.')
+                ->modalSubmitActionLabel('Mulai Export')
+                ->modalCancelActionLabel('Batal')
+                ->modalIcon('heroicon-o-document-arrow-down')
+                ->modalIconColor('success')
+            ])
             ->columns([
                 TextColumn::make('user.name')
                     ->label('Nama Siswa')
@@ -201,7 +208,7 @@ class CompletionsRelationManager extends RelationManager
                             ->success()
                             ->send();
                     })
-                    ->deselectRecordsAfterCompletion(),
+                    ->deselectRecordsAfterCompletion(),                
             ]);
     }
 }
