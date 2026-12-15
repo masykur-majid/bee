@@ -7,6 +7,20 @@
  */
 
 import './echo';
+import { createInertiaApp } from '@inertiajs/svelte';
+import { mount } from 'svelte';
+
+createInertiaApp({
+    //mengarahkan nama halaman ke folder resources/js/Pages
+    resolve: name => {
+        const pages = import.meta.glob('./Pages/**/*.svelte', { eager:true });
+        return pages[`./Pages/${name}.svelte`];
+    },
+    //memasang komponen svelte ke dalam @inertia di app.blade.php
+    setup({ el, App, props }){
+        mount(App, {target: el, props});
+    },
+});
 
 document.addEventListener('DOMContentLoaded', () => {
     const autoCollapseFilamentGroups = () => {

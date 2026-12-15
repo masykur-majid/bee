@@ -5,6 +5,7 @@
 use App\Http\Controllers\AssessmentAudioUploadController;
 use App\Http\Controllers\SpellingController;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
 // Route::livewire('/', 'pages::spelling-bee.stage-display'); 
 // Route::livewire('/exercise', 'pages::spelling-bee.spelling-exercise'); 
@@ -57,3 +58,11 @@ Route::middleware(['web', 'auth'])->group(function () {
 //         ]);
 //     });
 // }
+
+
+Route::get('/tes-svelte', function(){
+    return Inertia::render('TestSvelte', [
+        'namaSiswa' => 'majid',
+        'waktuMenit' => 60,  
+    ]);
+});

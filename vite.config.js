@@ -2,11 +2,17 @@ import { defineConfig } from 'vite';
 import laravel from 'laravel-vite-plugin';
 import { bunny } from 'laravel-vite-plugin/fonts';
 import tailwindcss from '@tailwindcss/vite';
+import { svelte } from '@sveltejs/vite-plugin-svelte';
 
 export default defineConfig({
     plugins: [
         laravel({
-            input: ['resources/css/app.css', 'resources/js/app.js', 'resources/css/filament/admin/theme.css', 'resources/css/mytheme.css'],
+            input: [
+                'resources/css/app.css', 
+                'resources/js/app.js', 
+                'resources/css/filament/admin/theme.css', 
+                'resources/css/mytheme.css'
+            ],
             refresh: true,
             fonts: [
                 bunny('Instrument Sans', {
@@ -15,6 +21,7 @@ export default defineConfig({
             ],
         }),
         tailwindcss(),
+        svelte(),
     ],
     server: {
         watch: {

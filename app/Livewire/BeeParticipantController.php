@@ -2,15 +2,9 @@
 
 namespace App\Livewire;
 
-use App\Events\JudgementSubmitted;
 use App\Events\ParticipantsUpdate;
-use App\Events\SpellingTimer;
 use App\Models\BeeParticipant;
-use App\Models\SpellingLog;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
 use Livewire\Attributes\Computed;
-use Livewire\Attributes\On;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
 use Livewire\WithoutUrlPagination;

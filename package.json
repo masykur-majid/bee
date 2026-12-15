@@ -16,5 +16,10 @@
         "pusher-js": "^8.6.0",
         "tailwindcss": "^4.3.5",
         "vite": "^8.0.0"
+    },
+    "dependencies": {
+        "@inertiajs/svelte": "^3.11.0",
+        "@sveltejs/vite-plugin-svelte": "^7.3.3",
+        "svelte": "^5.60.2"
     }
 }

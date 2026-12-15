@@ -8,6 +8,7 @@ use App\Models\AssessmentQuestion;
 use App\Models\AssessmentSubmission;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
@@ -187,5 +188,44 @@ class AssessmentCompletion extends Model
         $elapsedSeconds = (int) $this->started_at->diffInSeconds($endPoint, false);
 
         return max(0, $totalSeconds - max(0, $elapsedSeconds));
+    }
+
+
+    // reset question attempt in bulk action
+    public static function resetQuestionAttemptsBulk(Collection $records, bool $clearAnswers = false): int
+    {
+        if ($records->isEmpty()){
+            return 0;
+        }
+
+        DB::transaction(function() use ($records, $clearAnswers){
+            //ambil semua ID
+            $assessmentIds = $records->pluck('assessment_id')->unique();
+            $questionIds = AssessmentQuestion::whereIn('assessment_id', $assessmentIds)->pluck('id');
+
+            //ambil semua ID siswa yang dicentang
+            $userIds = $records->pluck('user_id')->unique();
+
+            $query = AssessmentSubmission::whereIn('user_id', $userIds)
+                        ->whereIn('assessment_question_id', $questionIds);
+            
+            if($clearAnswers){
+                //hapus rekaman
+                $submissions = $query->get();
+                foreach($submissions as $submission){
+                    if($submission->recording_path && Storage::disk('public')->exists($submission->recording_path)){
+                        Storage::disk('public')->delete($submission->recording_path);
+                    }
+                    $query->delete();
+                }
+            }
+            else{
+                $query->update([
+                    'attempts_used' => 0,
+                ]);
+            }
+        });
+
+        return $records->count();
     }
 }

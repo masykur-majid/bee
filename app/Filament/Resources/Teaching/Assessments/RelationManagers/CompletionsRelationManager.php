@@ -13,6 +13,7 @@ use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Actions\CreateAction;
 use Filament\Forms\Components\Radio;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Resources\RelationManagers\RelationManager;
@@ -21,6 +22,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Override;
@@ -164,6 +166,32 @@ class CompletionsRelationManager extends RelationManager
 
                         Notification::make()
                             ->title('Timer Di-reset & Akses Dibuka untuk Siswa Terpilih')
+                            ->success()
+                            ->send();
+                    })
+                    ->deselectRecordsAfterCompletion(),
+
+                BulkAction::make('resetBulkQuestionAttempts')
+                    ->label('Reset Attempt')
+                    ->icon('heroicon-o-arrow-uturn-left')
+                    ->color('warning')
+                    ->requiresConfirmation()
+                    ->modalHeading('Reset Attempt Semua Soal untuk Siswa Terpilih?')
+                    ->modalDescription('Jatah percobaan (max_attempts) pada seluruh soal di paket kuis ini akan dikembalikan ke 0 untuk semua siswa yang dicentang.')
+                    ->schema([
+                        Toggle::make('clear_answers')
+                            ->label('Sekalian hapus jawaban & rekaman audio lama')
+                            ->helperText('Jika dimatikan, jawaban lama tetap ada namun siswa bisa mencoba ulang semua soal.')
+                            ->default(false),
+                    ])
+                    ->action(function (Collection $records, array $data) {
+                        $count = AssessmentCompletion::resetQuestionAttemptsBulk(
+                            records: $records,
+                            clearAnswers: $data['clear_answers'] ?? false
+                        );
+
+                        Notification::make()
+                            ->title("Berhasil me-reset attempt semua soal untuk {$count} siswa.")
                             ->success()
                             ->send();
                     })
