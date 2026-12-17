@@ -2,9 +2,11 @@
 
 namespace App\Filament\Resources\Teaching\Assessments\Pages;
 
+use App\Enums\QuestionType;
 use App\Filament\Resources\Teaching\Assessments\AssessmentResource;
 use App\Models\AssessmentCompletion;
 use App\Models\AssessmentQuestion;
+use App\Models\AssessmentSubmission;
 use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Infolists\Components\TextEntry;
@@ -12,6 +14,7 @@ use Filament\Resources\Pages\Concerns\InteractsWithRecord;
 use Filament\Resources\Pages\Page;
 use Filament\Schemas\Schema;
 use Filament\Support\Colors\Color;
+use Filament\Support\Enums\Alignment;
 use Filament\Support\Enums\FontWeight;
 use Filament\Support\Enums\TextSize;
 use Filament\Support\Icons\Heroicon;
@@ -20,13 +23,13 @@ use Filament\Tables\Columns\Layout\Split;
 use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\TextInputColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\HtmlString;
-use App\Enums\QuestionType;
 use Override;
 
 class ViewStudentSubmissions extends Page implements HasTable
@@ -119,40 +122,112 @@ class ViewStudentSubmissions extends Page implements HasTable
             ->paginated([1])
             ->defaultPaginationPageOption(1)
             ->columns([
-                    Stack::make([
-                        //header kartu soal
-                        Split::make([
-                            TextColumn::make('order_num')
-                                ->formatStateUsing(function(AssessmentQuestion $record) {
-                                    $section = ($record->section->title != "" || $record->section->title != null)  ? "{$record->section->title}" : 'No Section';
-                                    $type =  $record->type->getlabel();
-                                    return "Question #{$record->order_num} - {$type} - {$section}";
-                                })
-                                ->badge()
-                                ->color('danger')
-                                ->size(TextSize::Large)
-                                ->weight(FontWeight::ExtraBold),
-                            
-                            TextColumn::make('score_badge')
-                                ->state(function(AssessmentQuestion $record){
-                                    $submission = $record->submissions->first();
-                                    $attempts = $submission?->attempts_used ?? 0;
-                                    $scoreText = $submission?->score !== null ? "Score: {$submission->score} / {$record->max_score} pts" : "Belum Dinilai";
-
-                                    return "{$scoreText} . Attempts: {$attempts} / {$record->max_attempts}";
-                                })
-                                ->badge()
-                                ->alignEnd()
-                        ]),
-
-                        //teks pertanyaan
-                        TextColumn::make('prompt')
-                            ->formatStateUsing(fn (?string $state): HtmlString => new HtmlString($state ?? ''))
-                            ->wrap()
-                            ->extraAttributes(['class' => 'px-1 py-2']),
+                Stack::make([
+                    //header kartu soal
+                    Split::make([
+                        TextColumn::make('order_num')
+                            ->formatStateUsing(function(AssessmentQuestion $record) {
+                                $section = ($record->section?->title != "" || $record->section?->title != null)  ? "{$record->section->title}" : 'No Section';
+                                $type =  $record->type->getlabel();
+                                return "Question #{$record->order_num} - {$type} - {$section}";
+                            })
+                            ->badge()
+                            ->color('info')
+                            ->size(TextSize::Small)
+                            ->weight(FontWeight::ExtraBold),
                         
-                        TextColumn::make('options_block')
-    ->state(function (AssessmentQuestion $record): ?HtmlString {
+                        TextColumn::make('score_badge')
+                            ->state(function(AssessmentQuestion $record){
+                                $submission = $record->submissions->first();
+                                $attempts = $submission?->attempts_used ?? 0;
+                                $scoreText = $submission?->score !== null ? "Score: {$submission->score} / {$record->max_score} pts" : "Belum Dinilai";
+
+                                return "{$scoreText}  |  Attempts: {$attempts} / {$record->max_attempts}";
+                            })
+                            ->badge()
+                            ->alignEnd()
+                    ]),
+
+                    //teks pertanyaan
+                    TextColumn::make('prompt')
+                        ->formatStateUsing(fn (?string $state): HtmlString => new HtmlString(
+                            '<div class="fi-prose prose prose-sm max-w-none dark:prose-invert">' . ($state ?? '') . '</div>'
+                        ))
+                        ->wrap()
+                        ->extraAttributes(['class' => 'pt-3 pb-2']),
+                    
+                    TextColumn::make('options_block')
+                        ->state(fn (AssessmentQuestion $record): ?HtmlString => $this->renderOptionsBlock($record))
+                        ->visible(fn (?AssessmentQuestion $record) => $record?->type === QuestionType::MultipleChoice),
+                    
+                    Panel::make([
+                        TextColumn::make('student_anser')
+                            ->state('Response')
+                            ->extraAttributes(['class' => 'text-xs font-bold']),
+                        
+                        TextColumn::make('students_answer')
+                            ->state(function (AssessmentQuestion $record){
+                                $submission = $record->submissions->first();
+                                return $submission->answer ?? new HtmlString("<span class='italic text-xs'>No Answer</span>");
+                            }),
+                        ViewColumn::make('student_audio')
+                            ->view('filament.tables.columns.audio-player')
+                            ->visible(fn (?AssessmentQuestion $record): bool => filled($record?->submissions->first()?->recording_path)),
+                    ])
+                    ->extraAttributes(['class' => 'mb-5 mt-6'])
+                    ->visible(fn (?AssessmentQuestion $record) => $record?->type !== QuestionType::MultipleChoice),
+
+                    Split::make([
+                        TextColumn::make('sengaja_dibuat_untuk kerapian saja'),
+                        TextInputColumn::make('input_score')
+                            ->alignEnd()
+                            ->type('number')
+                            ->rules(fn($record) => ['nullable', 'numeric', 'min:0', 'max:'.(float) $record->max_score])
+                            ->step(0.5)
+                            ->placeholder('0')
+                            ->prefix('score')
+                            ->suffix(fn($record)=> "of " . $record->max_score)
+                            ->grow(false)
+                            ->state(function (AssessmentQuestion $record): ?string {
+                                $score = $record->submissions->first()?->score;
+
+                                if ($score === null) {
+                                    return null;
+                                }
+
+                                // Hapus .00 yang tidak perlu (10.00 -> 10, 8.50 -> 8.5)
+                                return rtrim(rtrim(number_format((float) $score, 2, '.', ''), '0'), '.');
+                            })
+                            ->updateStateUsing(function ($record, $state){
+                                $submission = $record->submissions()->firstOrCreate(
+                                    ['user_id' => $this->student->id],
+                                    ['assessment_question_id' => $record->id]
+                                );
+                                $submission->update([
+                                    'score' => filled($state) ? (float) $state : null,
+                                ]);
+
+                                $this->recalculateStudentFinalScore();
+
+                                return $state;
+                            })
+                            ->extraAttributes([
+                                'style' => 'width: fit-content; max-width: fit-content;',
+                            ])
+                            ->extraInputAttributes([
+                                'maxlength' => 5,
+                                'oninput' => 'if (this.value.length > 5) this.value = this.value.slice(0, 5);',
+                                'style' => 'width: 4.5rem; max-width: 4.5rem; text-align: center;',
+                            ]),   
+                    ])  
+                ])    
+            ]);
+    }
+
+
+    //tampilan untuk opsi pilihan ganda
+    protected function renderOptionsBlock(AssessmentQuestion $record): ?HtmlString
+    {
         $type = $record->type instanceof QuestionType
             ? $record->type->value
             : (string) $record->type;
@@ -187,13 +262,11 @@ class ViewStudentSubmissions extends Page implements HasTable
 
             $badges = '';
             if ($isStudentChoice) {
-                $badgeColor = $isCorrect
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-rose-600 text-white';
-                $badges .= "<span class=\"rounded px-1.5 py-0.5 text-[11px] font-medium {$badgeColor}\">Jawaban Siswa</span>";
+                $badgeColor = $isCorrect ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white';
+                $badges .= "<span class=\"rounded px-1.5 py-0.5 text-[11px] font-medium {$badgeColor}\">Student Answer</span>";
             }
             if ($isCorrect) {
-                $badges .= '<span class="rounded bg-emerald-100 px-1.5 py-0.5 text-[11px] font-medium text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300">Kunci</span>';
+                $badges .= '<span class="rounded bg-emerald-100 px-1.5 py-0.5 text-[11px] font-medium text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300">Key</span>';
             }
 
             $escapedKey = e($keyStr);
@@ -212,7 +285,7 @@ class ViewStudentSubmissions extends Page implements HasTable
 
         return new HtmlString(<<<HTML
             <div class="space-y-1.5 pb-2">
-                <div class="text-xs font-semibold uppercase tracking-wider text-gray-500">
+                <div class=" text-xs font-semibold tracking-wider text-gray-500">
                     Pilihan Jawaban
                 </div>
                 <div class="space-y-2">
@@ -220,16 +293,33 @@ class ViewStudentSubmissions extends Page implements HasTable
                 </div>
             </div>
         HTML);
-    })
-    ->html(),
-                        
-                        
-                        
-                        
-                        TextInputColumn::make('student_get_score'),
+    }
 
-                    ])
-                    
-            ]);
+    protected function recalculateStudentFinalScore(): void
+    {
+        $questionIds = AssessmentQuestion::query()
+            ->where('assessment_id', $this->record->id)
+            ->pluck('id');
+
+        $totalScore = (float) AssessmentSubmission::query()
+            ->whereIn('assessment_question_id', $questionIds)
+            ->where('user_id', $this->student->id)
+            ->sum('score');
+        
+        $maxTotalScore = (float) AssessmentQuestion::query()
+            ->where('assessment_id', $this->record->id)
+            ->sum('max_score');
+
+        $finalScore = $maxTotalScore > 0 ? round(($totalScore/$maxTotalScore)*100, 2) : 0;
+
+        AssessmentCompletion::updateOrCreate(
+            [
+                'assessment_id' => $this->record->id,
+                'user_id' => $this->student->id,
+            ],
+            [
+                'final_score' => $finalScore,
+            ]
+        );
     }
 }
