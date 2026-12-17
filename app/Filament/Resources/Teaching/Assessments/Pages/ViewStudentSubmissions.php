@@ -170,8 +170,9 @@ class ViewStudentSubmissions extends Page implements HasTable
                                 $submission = $record->submissions->first();
                                 return $submission->answer ?? new HtmlString("<span class='italic text-xs'>No Answer</span>");
                             }),
+
                         ViewColumn::make('student_audio')
-                            ->view('filament.tables.columns.audio-player')
+                            ->view('components.play-audio')
                             ->visible(fn (?AssessmentQuestion $record): bool => filled($record?->submissions->first()?->recording_path)),
                     ])
                     ->extraAttributes(['class' => 'mb-5 mt-6'])
