@@ -214,8 +214,11 @@ class ViewStudentSubmissions extends Page implements HasTable
                         
                         TextColumn::make('students_answer')
                             ->state(function (AssessmentQuestion $record){
-                                $submission = $record->submissions->first();
-                                return ($submission->answer !== "" || $submission->answer !== null) ?? new HtmlString("<span class='italic text-xs'>No Answer</span>");
+                                $answer = trim((string) ($record->submissions->first()?->answer ?? ''));
+
+                                return $answer !== ''
+                                    ? new HtmlString(nl2br(e($answer)))
+                                    : new HtmlString("<span class='italic text-xs'>No Answer</span>");
                             }),
 
                         ViewColumn::make('student_audio')
