@@ -182,6 +182,18 @@ class ViewStudentSubmissions extends Page implements HasTable
                         TextColumn::make('correct_answer')
                             ->description('Correct Answer / Scoring Guidelines:', position: 'above')
                             ->badge(),
+                        
+                        TextColumn::make('max_score_btn')
+                            ->state('Give Max Score')
+                            ->badge()
+                            ->color('success')
+                            ->icon('heroicon-m-check')
+                            ->grow(false)
+                            ->action(fn (AssessmentQuestion $record) => $this->setMaxScore($record->id))
+                            ->extraAttributes([
+                                'style' => 'cursor: pointer; width: fit-content; max-width: fit-content;',
+                                'class' => '[&_.fi-badge]:h-9 [&_.fi-badge]:px-3 [&_.fi-badge]:text-sm [&_.fi-badge]:rounded-lg [&_.fi-badge]:flex [&_.fi-badge]:items-center',
+                            ]),
                             
                         TextInputColumn::make('input_score')
                             ->alignEnd()
@@ -325,5 +337,22 @@ class ViewStudentSubmissions extends Page implements HasTable
                 'final_score' => $finalScore,
             ]
         );
+    }
+
+    public function setMaxScore(int $questionId): void
+    {
+        $question = AssessmentQuestion::findOrFail($questionId);
+        $maxScore = (float) $question->max_score;
+
+        $submission = $question->submissions()->firstOrCreate(
+            ['user_id' => $this->student->id],
+            ['assessment_question_id' => $question->id]
+        );
+
+        $submission->update([
+            'score' => $maxScore,
+        ]);
+
+        $this->recalculateStudentFinalScore();
     }
 }
