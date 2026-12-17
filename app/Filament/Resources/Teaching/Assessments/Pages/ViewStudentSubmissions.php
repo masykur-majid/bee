@@ -29,7 +29,9 @@ use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\HtmlString;
+use Livewire\Attributes\Computed;
 use Override;
 
 class ViewStudentSubmissions extends Page implements HasTable
@@ -81,10 +83,20 @@ class ViewStudentSubmissions extends Page implements HasTable
     {
         return[
             Action::make('back')
-                ->label('Back to Students Progress Table')
+                ->label('Back to List of Students Progress')
                 ->icon(Heroicon::ArrowLeftCircle)
                 ->color('primary')
                 ->url(AssessmentResource::getUrl('view', ['record' => $this->record])),
+            
+            Action::make('next')
+                ->label('Next Submission')
+                ->icon(Heroicon::ArrowRightCircle)
+                ->color('primary')
+                ->url(fn () => AssessmentResource::getUrl('student-submissions', [
+                    'record' => $this->record,
+                    'user' => $this->nextCompletedStudent->id,
+                ]))
+                ->visible(fn () => $this->nextCompletedStudent !== null)
         ];
     }
 
@@ -95,6 +107,34 @@ class ViewStudentSubmissions extends Page implements HasTable
             ->components([
                 $this->table,
             ]);
+    }
+
+    #[Computed]
+    public function nextCompletedStudent(): ?User
+    {
+        return User::query()
+            ->join('assessment_completions as completions', 'completions.user_id', '=', 'users.id')
+            ->where('completions.assessment_id', $this->record->id)
+            ->where('completions.status', 'completed')
+            ->where(function (Builder $query) {
+                $query->where('users.name', '>', $this->student->name)
+                    ->orWhere(function (Builder $query) {
+                        $query->where('users.name', $this->student->name)
+                            ->where('users.id', '>', $this->student->id);
+                    });
+            })
+            ->orderBy('users.name')
+            ->orderBy('users.id')
+            ->select('users.*')
+            ->first();
+    }
+    
+    public function jumpToPage(int|string $page): void
+    {
+        $targetPage = max(1, (int) $page);
+
+        $this->setPage($targetPage, 'page');
+        $this->flushCachedTableRecords();
     }
 
     public function table(Table $table): Table
@@ -121,6 +161,10 @@ class ViewStudentSubmissions extends Page implements HasTable
             ])
             ->paginated([1])
             ->defaultPaginationPageOption(1)
+            ->extremePaginationLinks()
+            ->header(fn () => view('components.go-to-page', [
+                'records' => $this->getTableRecords(),
+            ]))
             ->columns([
                 Stack::make([
                     //header kartu soal
@@ -313,7 +357,7 @@ class ViewStudentSubmissions extends Page implements HasTable
         return new HtmlString(<<<HTML
             <div class="space-y-1.5 pb-5">
                 <div class=" text-xs font-semibold tracking-wider text-gray-500">
-                    Pilihan Jawaban
+                    Answer Option
                 </div>
                 <div class="space-y-2">
                     {$itemsHtml}
