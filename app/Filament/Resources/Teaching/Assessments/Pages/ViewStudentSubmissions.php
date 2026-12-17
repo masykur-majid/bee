@@ -156,6 +156,9 @@ class ViewStudentSubmissions extends Page implements HasTable
             ->contentGrid([
                 'default' => 1,
             ])
+            ->extraAttributes([
+                'class' => '[&_.fi-ta-pagination]:hidden',
+            ])
             ->recordClasses([
                 '!border-0 !ring-0 !p-o !shadow-none !bg-transparent',
             ])
