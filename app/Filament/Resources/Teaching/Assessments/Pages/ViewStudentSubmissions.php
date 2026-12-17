@@ -179,7 +179,10 @@ class ViewStudentSubmissions extends Page implements HasTable
                     ->visible(fn (?AssessmentQuestion $record) => $record?->type !== QuestionType::MultipleChoice),
 
                     Split::make([
-                        TextColumn::make('sengaja_dibuat_untuk kerapian saja'),
+                        TextColumn::make('correct_answer')
+                            ->description('Correct Answer / Scoring Guidelines:', position: 'above')
+                            ->badge(),
+                            
                         TextInputColumn::make('input_score')
                             ->alignEnd()
                             ->type('number')
@@ -285,7 +288,7 @@ class ViewStudentSubmissions extends Page implements HasTable
         }
 
         return new HtmlString(<<<HTML
-            <div class="space-y-1.5 pb-2">
+            <div class="space-y-1.5 pb-5">
                 <div class=" text-xs font-semibold tracking-wider text-gray-500">
                     Pilihan Jawaban
                 </div>
