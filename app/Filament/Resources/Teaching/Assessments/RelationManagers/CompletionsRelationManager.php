@@ -3,8 +3,10 @@
 namespace App\Filament\Resources\Teaching\Assessments\RelationManagers;
 
 use App\Filament\Exports\AssessmentCompletionExporter;
+use App\Filament\Resources\Teaching\Assessments\AssessmentResource;
 use App\Filament\Resources\Teaching\Assessments\Pages\ViewAssessment;
 use App\Models\AssessmentCompletion;
+use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Actions\ExportAction;
 use Filament\Actions\ExportBulkAction;
@@ -110,6 +112,14 @@ class CompletionsRelationManager extends RelationManager
                     }),
             ])
             ->recordActions([
+                Action::make('view_submissions')
+                    ->label('Lihat Jawaban')
+                    ->icon('heroicon-o-document-text')
+                    ->color('info')
+                    ->url(fn (AssessmentCompletion $record): string => AssessmentResource::getUrl('student-submissions', [
+                        'record' => $this->getOwnerRecord()->id,
+                        'user'   => $record->user_id,
+                    ])),
                 // Action::make('reopen_access')
                 //     ->label('Re-open Access')
                 //     ->icon('heroicon-o-play')

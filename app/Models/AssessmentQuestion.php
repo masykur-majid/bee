@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Guarded;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
 
 #[Guarded('id')]
@@ -61,6 +62,11 @@ class AssessmentQuestion extends Model
         }
 
         return Storage::disk('public')->url($this->audio_path);
+    }
+
+    public function submissions(): HasMany
+    {
+        return $this->hasMany(AssessmentSubmission::class, 'assessment_question_id', 'id');
     }
 
     

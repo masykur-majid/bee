@@ -12,6 +12,7 @@ use App\Filament\Resources\Teaching\Assessments\Pages\ManageAssessmentItem;
 use App\Filament\Resources\Teaching\Assessments\Pages\StudentAssessmentPage;
 use App\Filament\Resources\Teaching\Assessments\Pages\TakeAssessment;
 use App\Filament\Resources\Teaching\Assessments\Pages\ViewAssessment;
+use App\Filament\Resources\Teaching\Assessments\Pages\ViewStudentSubmissions;
 use App\Filament\Resources\Teaching\Assessments\RelationManagers\CompletionsRelationManager;
 use App\Filament\Resources\Teaching\Assessments\RelationManagers\QuestionsRelationManager;
 use App\Filament\Resources\Teaching\Assessments\RelationManagers\SectionsRelationManager;
@@ -90,6 +91,7 @@ class AssessmentResource extends Resource
             'grade' => GradeStudentSubmission::route('/{record}/grade/{student}'),
             'grade-by-question' => GradeByQuestion::route('/{record}/grade'),
             'grade-by-student'  => GradeByStudent::route('/{record}/grade-students'),
+            'student-submissions' => ViewStudentSubmissions::route('/{record}/students/{user}/submissions'),
             
         ];
     }
