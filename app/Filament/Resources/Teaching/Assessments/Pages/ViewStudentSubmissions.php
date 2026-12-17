@@ -168,7 +168,7 @@ class ViewStudentSubmissions extends Page implements HasTable
                         TextColumn::make('students_answer')
                             ->state(function (AssessmentQuestion $record){
                                 $submission = $record->submissions->first();
-                                return $submission->answer ?? new HtmlString("<span class='italic text-xs'>No Answer</span>");
+                                return ($submission->answer !== "" || $submission->answer !== null) ?? new HtmlString("<span class='italic text-xs'>No Answer</span>");
                             }),
 
                         ViewColumn::make('student_audio')
@@ -181,7 +181,14 @@ class ViewStudentSubmissions extends Page implements HasTable
                     Split::make([
                         TextColumn::make('correct_answer')
                             ->description('Correct Answer / Scoring Guidelines:', position: 'above')
-                            ->badge(),
+                            ->badge()
+                            ->color('success')
+                            ->weight(FontWeight::Black)
+                            ->extraAttributes([
+                                'class' => '[&_.fi-badge]:font-bold',
+                                'style' => 'margin-right: auto;',
+                            ])
+                            ->hidden(fn (?AssessmentQuestion $record) => $record?->type === QuestionType::MultipleChoice),
                         
                         TextColumn::make('max_score_btn')
                             ->state('Give Max Score')
@@ -230,12 +237,16 @@ class ViewStudentSubmissions extends Page implements HasTable
                             ->extraAttributes([
                                 'style' => 'width: fit-content; max-width: fit-content;',
                             ])
-                            ->extraInputAttributes([
+                            ->extraInputAttributes(fn (?AssessmentQuestion $record): array => [
+                                'min' => 0,
+                                'max' => (float) ($record?->max_score ?? 0),
                                 'maxlength' => 5,
-                                'oninput' => 'if (this.value.length > 5) this.value = this.value.slice(0, 5);',
+                                'oninput' => 'if (this.value.length > 5) this.value = this.value.slice(0, 5); if (parseFloat(this.value) > ' . (float) ($record?->max_score ?? 0) . ') this.value = ' . (float) ($record?->max_score ?? 0) . ';',
                                 'style' => 'width: 4.5rem; max-width: 4.5rem; text-align: center;',
-                            ]),   
-                    ])  
+                            ]),
+                    ])->extraAttributes([
+                        'style' => 'display: flex; justify-content: flex-end; align-items: flex-end; gap: 0.75rem; width: 100%;',
+                    ]),
                 ])    
             ]);
     }
