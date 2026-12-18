@@ -83,11 +83,21 @@ class ViewStudentSubmissions extends Page implements HasTable
     {
         return[
             Action::make('back')
-                ->label('Back to List of Students Progress')
-                ->icon(Heroicon::ArrowLeftCircle)
+                ->label('Back')
+                ->icon(Heroicon::Home)
                 ->color('primary')
                 ->url(AssessmentResource::getUrl('view', ['record' => $this->record])),
             
+            Action::make('prev')
+                ->label('Previous Submission')
+                ->icon(Heroicon::ArrowLeftCircle)
+                ->color('primary')
+                ->url(fn () => AssessmentResource::getUrl('student-submissions', [
+                    'record' => $this->record,
+                    'user' => $this->prevCompletedStudent()->id,
+                ]))
+                ->visible(fn () => $this->prevCompletedStudent !== null),
+
             Action::make('next')
                 ->label('Next Submission')
                 ->icon(Heroicon::ArrowRightCircle)
@@ -121,6 +131,26 @@ class ViewStudentSubmissions extends Page implements HasTable
                     ->orWhere(function (Builder $query) {
                         $query->where('users.name', $this->student->name)
                             ->where('users.id', '>', $this->student->id);
+                    });
+            })
+            ->orderBy('users.name')
+            ->orderBy('users.id')
+            ->select('users.*')
+            ->first();
+    }
+
+    #[Computed]
+    public function prevCompletedStudent(): ?User
+    {
+        return User::query()
+            ->join('assessment_completions as completions', 'completions.user_id', '=', 'users.id')
+            ->where('completions.assessment_id', $this->record->id)
+            ->where('completions.status', 'completed')
+            ->where(function (Builder $query) {
+                $query->where('users.name', '<', $this->student->name)
+                    ->orWhere(function (Builder $query) {
+                        $query->where('users.name', $this->student->name)
+                            ->where('users.id', '<', $this->student->id);
                     });
             })
             ->orderBy('users.name')
