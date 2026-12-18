@@ -16,6 +16,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Colors\Color;
 use Filament\Support\Enums\Alignment;
 use Filament\Support\Enums\FontWeight;
+use Filament\Support\Enums\IconPosition;
 use Filament\Support\Enums\TextSize;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\Layout\Panel;
@@ -101,6 +102,7 @@ class ViewStudentSubmissions extends Page implements HasTable
             Action::make('next')
                 ->label('Next Submission')
                 ->icon(Heroicon::ArrowRightCircle)
+                ->iconPosition(IconPosition::After)
                 ->color('primary')
                 ->url(fn () => AssessmentResource::getUrl('student-submissions', [
                     'record' => $this->record,
